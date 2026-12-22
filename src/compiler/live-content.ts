@@ -1,0 +1,81 @@
+import { types as t, type NodePath, type PluginObj } from '@babel/core'
+
+/**
+ * Two corrections around the JSX compiler, so that content stays up to date and is created in
+ * the right scope.
+ *
+ * **Before it:** in `<tasks.items>{(task) => task.get().done ? <Done /> : <Open />}</tasks.items>`
+ * the function runs once per row, so the choice would never change. The compiler only makes
+ * expressions inside JSX live, so we put the returned expression in a fragment: `<>{…}</>`.
+ *
+ * **After it:** the compiler wraps both conditions and content in `memo`. That is right for a
+ * condition, whose answer we want to remember. Content must run where it is shown, so that what
+ * it creates is cleaned up. There we keep only the function.
+ */
+export function liveContent(): PluginObj {
+  return {
+    name: 'zyo-live-content',
+    visitor: {
+      Program: {
+        enter(program) {
+          program.traverse({
+            JSXExpressionContainer(container) {
+              if (!container.parentPath.isJSXElement()) return
+              const child = container.get('expression')
+              if (child.isArrowFunctionExpression() || child.isFunctionExpression()) makeLive(child)
+            },
+          })
+        },
+        exit(program) {
+          program.traverse({
+            CallExpression(call) {
+              const [calculate] = call.node.arguments
+              if (!t.isIdentifier(call.node.callee, { name: '_$memo' }) || !t.isExpression(calculate)) return
+              if (!isCondition(call)) call.replaceWith(calculate)
+            },
+          })
+        },
+      },
+    },
+  }
+}
+
+/** Conditions are asked right away, `memo(…)() ? a : b`, or kept in a variable to ask later. */
+function isCondition(memo: NodePath<t.CallExpression>): boolean {
+  return memo.parentPath.isVariableDeclarator() || (memo.parentPath.isCallExpression() && memo.key === 'callee')
+}
+
+function makeLive(fn: NodePath<t.ArrowFunctionExpression | t.FunctionExpression>): void {
+  const { body } = fn.node
+  if (t.isExpression(body)) {
+    fn.node.body = live(body)
+    return
+  }
+  fn.traverse({
+    Function: (inner) => inner.skip(),
+    ReturnStatement({ node }) {
+      if (node.argument) node.argument = live(node.argument)
+    },
+  })
+}
+
+function live(expression: t.Expression): t.Expression {
+  // One by one, so that a change in one item does not create the others again.
+  if (t.isArrayExpression(expression)) {
+    const items = expression.elements.map((item) => (t.isExpression(item) ? live(item) : item))
+    return t.arrayExpression(items)
+  }
+  if (!mayReadSignals(expression)) return expression
+  return t.jsxFragment(t.jsxOpeningFragment(), t.jsxClosingFragment(), [t.jsxExpressionContainer(expression)])
+}
+
+/** Tags are live already, and names and literals have nothing to read. */
+function mayReadSignals(expression: t.Expression): boolean {
+  if (t.isTemplateLiteral(expression)) return expression.expressions.length > 0
+  return !(
+    t.isJSX(expression) ||
+    t.isLiteral(expression) ||
+    t.isIdentifier(expression) ||
+    t.isFunction(expression)
+  )
+}

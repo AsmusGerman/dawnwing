@@ -1,13 +1,24 @@
 import { playwright } from '@vitest/browser-playwright'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { zyo } from './src/compiler/vite.ts'
 
 type BrowserName = 'chromium' | 'firefox' | 'webkit'
 
 /** The browser to test in. CI sets this to run each one; locally Chromium is enough. */
-const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
-const browser = (env.BROWSER_NAME ?? 'chromium') as BrowserName
+const browser = (process.env.BROWSER_NAME ?? 'chromium') as BrowserName
+
+const source = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig({
+  plugins: [zyo()],
+  resolve: {
+    // Compiled JSX imports the package by name; here that is this repository.
+    alias: [
+      { find: 'zyo/runtime', replacement: source('./src/render/runtime.ts') },
+      { find: 'zyo', replacement: source('./src/index.ts') },
+    ],
+  },
   test: {
     include: ['tests/**/*.test.{ts,tsx}'],
     browser: {

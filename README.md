@@ -11,23 +11,49 @@ DOM that reads it. Lists, conditions and async data all work the same way, as **
 
 ## What works today
 
-```ts
-import { computed, createScope, effect, onCleanup, signal } from 'zyo'
+```tsx
+import { component, mount, onCleanup, signal, view } from 'zyo'
 
-const seconds = signal(0)
-const label = computed(() => `${seconds.get()}s`)
+interface Task {
+  id: number
+  title: string
+}
 
-const stop = createScope(() => {
-  const timer = setInterval(() => seconds.set(seconds.get() + 1), 1000)
-  onCleanup(() => clearInterval(timer))
-
-  effect(() => {
-    document.title = label.get()
-  })
+const TaskRow = component<{ task: Task; onRemove: () => void }>(({ task, onRemove }) => {
+  onCleanup(() => console.log('removed'))
+  return (
+    <li>
+      {task.get().title} <button onClick={onRemove}>Remove</button>
+    </li>
+  )
 })
 
-stop() // ends the timer and the effect
+const App = component(() => {
+  const tasks = signal<Task[]>([{ id: 1, title: 'Try zyo' }])
+  const remove = (id: number) => tasks.set(tasks.get().filter((task) => task.id !== id))
+
+  const Tasks = view(() => tasks.get(), (task) => task.id)
+  return (
+    <ul>
+      <Tasks>{(task) => <TaskRow task={task} onRemove={() => remove(task.get().id)} />}</Tasks>
+    </ul>
+  )
+})
+
+mount(App, document.body)
 ```
+
+Add the compiler to Vite:
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import { zyo } from 'zyo/vite'
+
+export default defineConfig({ plugins: [zyo()] })
+```
+
+And to `tsconfig.json`: `"jsx": "preserve", "jsxImportSource": "zyo"`.
 
 ## Roadmap
 
