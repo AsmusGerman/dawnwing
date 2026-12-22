@@ -59,7 +59,9 @@ You did not write any of that.
 | `match` | one per case | One of several |
 | `resource` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
 
-All four are built on one function, `view`, and so are the ones you write yourself.
+The [router](docs/router.md) is a source too: its states are your pages.
+
+They are all built on one function, `view`, and so are the ones you write yourself.
 The [guide to sources](docs/sources.md) shows how.
 
 ## Components
@@ -157,15 +159,16 @@ And in `tsconfig.json`, under `compilerOptions`:
 - [x] Sources
 - [x] Custom elements and scoped styles, to use Dawnwing inside any page
 - [x] An example app, a guide, and speed and size checks in CI
+- [x] A router
 - [ ] A first release on npm
-- [ ] A router
 
 ## Learn more
 
 - [Guide](docs/guide.md): signals, components, cleanup and context
 - [Guide to sources](docs/sources.md)
+- [Router](docs/router.md)
 - [Use Dawnwing in any page](docs/elements.md)
-- [The shop example](examples/shop): search, a cart and a checkout
+- [The shop example](examples/shop): pages, search, a cart and a checkout
 - [Design](docs/design.md): the ideas behind Dawnwing, and why it is the way it is
 - [Contributing](CONTRIBUTING.md)
 

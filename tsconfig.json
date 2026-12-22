@@ -21,6 +21,7 @@
     // Here, the package is this repository.
     "paths": {
       "dawnwing": ["./src/index.ts"],
+      "dawnwing/router": ["./src/router/index.ts"],
       "dawnwing/jsx-runtime": ["./src/jsx-runtime.ts"]
     }
   },

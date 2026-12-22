@@ -16,6 +16,7 @@ export default defineConfig({
     // Compiled JSX imports the package by name; here that is this repository.
     alias: [
       { find: 'dawnwing/runtime', replacement: source('./src/render/runtime.ts') },
+      { find: 'dawnwing/router', replacement: source('./src/router/index.ts') },
       { find: 'dawnwing', replacement: source('./src/index.ts') },
     ],
   },

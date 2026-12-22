@@ -3,8 +3,9 @@
 # This catches what tests on the source cannot: missing files, wrong exports, broken types.
 set -euo pipefail
 
-# Everything Dawnwing has, compressed. Raise it only on purpose.
-max_bytes=8500
+# Limits for everything Dawnwing has, compressed. Raise them only on purpose.
+max_core_bytes=8500
+max_bytes_with_router=10000
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 project="$(mktemp -d)"
@@ -43,6 +44,7 @@ export default defineConfig({ plugins: [dawnwing()] })
 TS
 cat > main.tsx <<'TSX'
 import { component, css, defineElement, each, mount, signal } from 'dawnwing'
+import { defineRoutes, router } from 'dawnwing/router'
 
 const styles = css`
   p { color: teal }
@@ -52,6 +54,12 @@ const Hello = component<{ name?: string }>(({ name }) => {
   return <div class={styles}><letters.items>{(letter) => <p>{letter.get()}</p>}</letters.items></div>
 })
 const count = signal(0)
+const routes = defineRoutes({ home: '/', letter: '/letters/:name' })
+const Pages = component(() => {
+  const pages = router(routes)
+  return <pages.letter>{(params) => <a href={routes.home()}>{params.get().name}</a>}</pages.letter>
+})
+mount(Pages, document.body)
 
 defineElement('hello-dawnwing', Hello, { props: { name: String } })
 mount(() => <button onClick={() => count.set(count.get() + 1)}>{count.get()}</button>, document.body)
@@ -64,14 +72,20 @@ bun add -d vite@8 typescript@6 > /dev/null
 bunx tsc
 bunx vite build --logLevel warn
 
-# The size of the whole library, with nothing left out.
-echo "export * from 'dawnwing'; export * as runtime from 'dawnwing/runtime'" > everything.ts
-bunx esbuild@0.25 everything.ts --bundle --minify --format=esm --outfile=everything.js --log-level=error
-bytes=$(gzip -9c everything.js | wc -c)
-echo "Size of the whole library: $bytes bytes compressed (limit: $max_bytes)."
-if [ "$bytes" -gt "$max_bytes" ]; then
-  echo "Too big." >&2
-  exit 1
-fi
+check_size() {
+  local name="$1" limit="$2" code="$3"
+  echo "$code" > size.ts
+  bunx esbuild@0.25 size.ts --bundle --minify --format=esm --outfile=size.js --log-level=error
+  local bytes
+  bytes=$(gzip -9c size.js | wc -c)
+  echo "$name: $bytes bytes compressed (limit: $limit)."
+  if [ "$bytes" -gt "$limit" ]; then
+    echo "Too big." >&2
+    exit 1
+  fi
+}
+core="export * from 'dawnwing'; export * as runtime from 'dawnwing/runtime'"
+check_size "The whole library" "$max_core_bytes" "$core"
+check_size "With the router" "$max_bytes_with_router" "$core; export * as router from 'dawnwing/router'"
 
 echo "The package works in an empty project."

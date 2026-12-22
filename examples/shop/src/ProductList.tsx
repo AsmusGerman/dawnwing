@@ -1,6 +1,8 @@
-import { component, computed, css, each, inject, resource, signal } from 'dawnwing'
+import { component, computed, css, each, inject } from 'dawnwing'
+import { navigate, url } from 'dawnwing/router'
 import { CartContext } from './cart'
-import { fetchProducts, formatPrice, type Product } from './products'
+import { formatPrice, ProductsContext, type Product } from './products'
+import { routes } from './routes'
 
 const cardStyles = css`
   :scope {
@@ -40,7 +42,7 @@ const ProductCard = component<{ product: Product }>(({ product }) => {
     <li class={cardStyles}>
       <img src={product.get().image} alt="" />
       <div>
-        <strong>{product.get().name}</strong> {formatPrice(product.get().price)}
+        <a href={routes.product({ id: product.get().id })}>{product.get().name}</a> {formatPrice(product.get().price)}
         <p>{product.get().description}</p>
       </div>
       <button onClick={() => cart.add(product.get())} aria-label={`Add ${product.get().name}`}>
@@ -67,8 +69,9 @@ const listStyles = css`
 `
 
 export const ProductList = component(() => {
-  const search = signal('')
-  const products = resource(() => '/products.json', fetchProducts)
+  const products = inject(ProductsContext)
+  // The search is part of the address, so it survives a visit to a product and can be shared.
+  const search = computed(() => url.get().searchParams.get('search') ?? '')
   const found = each(
     () => {
       const words = search.get().trim().toLowerCase()
@@ -85,7 +88,9 @@ export const ProductList = component(() => {
         aria-label="Search products"
         placeholder="Search by name or kind"
         value={search.get()}
-        onInput={(event) => search.set(event.currentTarget.value)}
+        onInput={(event) =>
+          navigate(routes.shop({ query: { search: event.currentTarget.value || undefined } }), { replace: true })
+        }
       />
 
       <products.loading>
