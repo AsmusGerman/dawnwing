@@ -12,13 +12,21 @@ DOM that reads it. Lists, conditions and async data all work the same way, as **
 ## What works today
 
 ```ts
-import { computed, signal } from 'zyo'
+import { computed, createScope, effect, onCleanup, signal } from 'zyo'
 
-const count = signal(1)
-const double = computed(() => count.get() * 2)
+const seconds = signal(0)
+const label = computed(() => `${seconds.get()}s`)
 
-count.set(5)
-double.get() // 10
+const stop = createScope(() => {
+  const timer = setInterval(() => seconds.set(seconds.get() + 1), 1000)
+  onCleanup(() => clearInterval(timer))
+
+  effect(() => {
+    document.title = label.get()
+  })
+})
+
+stop() // ends the timer and the effect
 ```
 
 ## Roadmap

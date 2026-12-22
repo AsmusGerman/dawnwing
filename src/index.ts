@@ -1,3 +1,7 @@
+export { createContext, inject, provide } from './lifetime/context'
+export type { Context } from './lifetime/context'
+export { effect } from './lifetime/effect'
+export { createScope, onCleanup } from './lifetime/scope'
 export { flush } from './signals/queue'
 export { computed, isSignal, signal, untracked } from './signals/signals'
 export type { ReadonlySignal, Signal } from './signals/signals'
