@@ -2,6 +2,8 @@
 export interface Job {
   readonly id: number
   update(): void
+  /** Called with what `update` throws. */
+  fail(error: unknown): void
 }
 
 const MAX_ROUNDS = 1000
@@ -65,20 +67,24 @@ function runRound(): void {
   if (!inOrder) jobs.sort((a, b) => a.id - b.id)
   inOrder = true
 
-  for (const job of jobs) attempt(() => job.update())
+  for (const job of jobs) {
+    try {
+      job.update()
+    } catch (error) {
+      // One broken effect must not stop the others.
+      job.fail(error)
+    }
+  }
 }
 
 function runAfterwards(): void {
   const callbacks = afterwards
   afterwards = []
-  for (const callback of callbacks) attempt(callback)
-}
-
-/** One broken effect must not stop the others. */
-function attempt(fn: () => void): void {
-  try {
-    fn()
-  } catch (error) {
-    reportError(error)
+  for (const callback of callbacks) {
+    try {
+      callback()
+    } catch (error) {
+      reportError(error)
+    }
   }
 }

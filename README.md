@@ -58,6 +58,7 @@ You did not write any of that.
 | `when` | `yes`, `no` | Conditions |
 | `match` | one per case | One of several |
 | `resource` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
+| `boundary` | `content`, `failed` | A part that may break |
 
 The [router](docs/router.md) is a source too: its states are your pages.
 

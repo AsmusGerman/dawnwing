@@ -8,13 +8,14 @@ export const forgottenState: Check = {
   *run(source, tools) {
     const calls: CallPath[] = []
     source.calls((call) => {
-      if (source.isCallTo(call, 'resource', 'match', 'router')) calls.push(call)
+      if (source.isCallTo(call, 'resource', 'boundary', 'match', 'router')) calls.push(call)
     })
     for (const call of calls) {
       const used = usedStates(call)
       // It goes somewhere we cannot follow, such as a context. Then we cannot know.
       if (!used) continue
       if (source.isCallTo(call, 'resource')) yield* checkResource(call, used)
+      else if (source.isCallTo(call, 'boundary')) yield* checkBoundary(call, used)
       else if (source.isCallTo(call, 'match')) yield* checkMatch(call, used)
       else yield* checkRouter(source, call, used, tools)
     }
@@ -69,6 +70,15 @@ function* checkResource(call: CallPath, { name, states }: Used): Iterable<Findin
     node: call.node,
     message: `"${name}" can fail, but its error is not shown anywhere.`,
     help: `Place <${name === 'this source' ? 'error' : `${name}.error`}> where people should see that loading failed.`,
+  }
+}
+
+function* checkBoundary(call: CallPath, { name, states }: Used): Iterable<Finding> {
+  if (states.has('failed')) return
+  yield {
+    node: call.node,
+    message: `If something in "${name}" fails, it disappears without a word.`,
+    help: `Place <${name === 'this source' ? 'failed' : `${name}.failed`}> to tell people what happened.`,
   }
 }
 

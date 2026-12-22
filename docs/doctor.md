@@ -19,8 +19,8 @@ a file. To turn that off: `dawnwing({ doctor: false })`.
 
 ### `forgotten-state`
 
-A source describes all its states. This finds the ones you never show: the `error` of a `resource`, a
-case of `match`, or a page of the `router`.
+A source describes all its states. This finds the ones you never show: the `error` of a `resource`, the
+`failed` of a `boundary`, a case of `match`, or a page of the `router`.
 
 ```tsx
 const orders = resource(() => user.get().id, fetchOrders)

@@ -168,7 +168,7 @@ export class Reaction implements GraphNode, Job {
   depsTail: Edge = undefined
 
   /** `owner.react` is called on an object, not a closure, to save memory: there are many reactions. */
-  constructor(private readonly owner: { react(): void }) {}
+  constructor(private readonly owner: { react(): void; fail(error: unknown): void }) {}
 
   start(): void {
     const outerReader = activeReader
@@ -195,6 +195,10 @@ export class Reaction implements GraphNode, Job {
     if (flags === IDLE) return
     if (flags & DIRTY || (flags & PENDING && this.deps && checkDirty(this.deps, this))) this.start()
     else this.flags = WATCHING
+  }
+
+  fail(error: unknown): void {
+    this.owner.fail(error)
   }
 
   stop(): void {
