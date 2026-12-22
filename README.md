@@ -131,6 +131,22 @@ defineElement('task-list', TaskList)
 
 With `css`, its styles apply to that component only. See [Use Dawnwing in any page](docs/elements.md).
 
+## A doctor for your code
+
+```bash
+npx dawnwing doctor
+```
+
+It finds what TypeScript cannot, such as a request whose error you never show:
+
+```text
+src/Orders.tsx:12:18  forgotten-state
+  "orders" can fail, but its error is not shown anywhere.
+```
+
+You see the same while you develop, in the output of Vite. All checks are in
+[the doctor's guide](docs/doctor.md).
+
 ## Setup
 
 Dawnwing compiles JSX with a Vite plugin:
@@ -167,6 +183,7 @@ And in `tsconfig.json`, under `compilerOptions`:
 - [Guide](docs/guide.md): signals, components, cleanup and context
 - [Guide to sources](docs/sources.md)
 - [Router](docs/router.md)
+- [Doctor](docs/doctor.md)
 - [Use Dawnwing in any page](docs/elements.md)
 - [The shop example](examples/shop): pages, search, a cart and a checkout
 - [Design](docs/design.md): the ideas behind Dawnwing, and why it is the way it is

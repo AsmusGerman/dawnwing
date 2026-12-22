@@ -21,6 +21,7 @@ const found = each(
 )
 
 <products.loading><Spinner /></products.loading>
+<products.error>{(error) => <p role="alert">{error.get().message}</p>}</products.error>
 <products.data>
   <found.items>{(product) => <ProductCard product={product} />}</found.items>
   <found.empty>Nothing matches</found.empty>

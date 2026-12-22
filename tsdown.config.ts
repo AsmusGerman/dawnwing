@@ -14,8 +14,8 @@ export default defineConfig([
     dts: true,
   },
   {
-    // What runs in Vite.
-    entry: { vite: 'src/compiler/vite.ts' },
+    // What runs on your computer: in Vite, and as a command.
+    entry: { vite: 'src/compiler/vite.ts', cli: 'src/doctor/cli.ts' },
     platform: 'node',
     fixedExtension: false,
     dts: true,
