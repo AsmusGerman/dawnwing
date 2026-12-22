@@ -1,0 +1,204 @@
+import { describe, expect, expectTypeOf, onTestFinished, test } from 'vitest'
+import { computed, flush, isSignal, signal, untracked, type ReadonlySignal, type Signal } from '../../src'
+import { Reaction } from '../../src/signals/signals'
+import { captureReportedErrors } from '../helpers'
+
+/** Stage 1 has no public effect yet, so the tests watch signals with a bare reaction. */
+function watch(run: () => void): () => void {
+  const reaction = new Reaction({ react: run })
+  reaction.start()
+  onTestFinished(() => reaction.stop())
+  return () => reaction.stop()
+}
+
+describe('signal', () => {
+  test('holds a value that can change', () => {
+    const count = signal(1)
+    count.set(2)
+    expect(count.get()).toBe(2)
+  })
+
+  test('is typed, and a computed cannot be set', () => {
+    expectTypeOf(signal(1)).toEqualTypeOf<Signal<number>>()
+    expectTypeOf(computed(() => 'a')).toEqualTypeOf<ReadonlySignal<string>>()
+    expectTypeOf<ReadonlySignal<number>>().not.toHaveProperty('set')
+  })
+
+  test('isSignal recognises signals only', () => {
+    expect([signal(0), computed(() => 0)].every(isSignal)).toBe(true)
+    expect([null, 1, {}, { get() {} }, () => 1].some(isSignal)).toBe(false)
+  })
+})
+
+describe('computed', () => {
+  test('is lazy and cached', () => {
+    const count = signal(1)
+    let runs = 0
+    const double = computed(() => (runs++, count.get() * 2))
+
+    expect(runs).toBe(0)
+    expect([double.get(), double.get()]).toEqual([2, 2])
+    expect(runs).toBe(1)
+    count.set(5)
+    expect(double.get()).toBe(10)
+    expect(runs).toBe(2)
+  })
+
+  test('follows only what its latest run read', () => {
+    const useA = signal(true)
+    const a = signal('a')
+    let runs = 0
+    const value = computed(() => (runs++, useA.get() ? a.get() : 'none'))
+    value.get()
+    useA.set(false)
+    value.get()
+    a.set('changed')
+    expect(value.get()).toBe('none')
+    expect(runs).toBe(2)
+  })
+
+  test('throws its error at every reader, then recovers', () => {
+    const input = signal(0)
+    const checked = computed(() => {
+      if (input.get() === 0) throw new Error('zero')
+      return input.get()
+    })
+    expect(() => checked.get()).toThrow('zero')
+    expect(() => checked.get()).toThrow('zero')
+    input.set(3)
+    expect(checked.get()).toBe(3)
+  })
+
+  test('reports a computed that reads itself', () => {
+    const self: ReadonlySignal<number> = computed(() => self.get() + 1)
+    expect(() => self.get()).toThrow('cannot read itself')
+  })
+
+  test('works again after its last watcher leaves', () => {
+    const count = signal(1)
+    const double = computed(() => count.get() * 2)
+    watch(() => double.get())()
+    count.set(4)
+    expect(double.get()).toBe(8)
+  })
+})
+
+describe('updates', () => {
+  test('are deferred to a microtask and batched', async () => {
+    const a = signal(1)
+    const b = signal(1)
+    const seen: number[] = []
+    watch(() => seen.push(a.get() + b.get()))
+
+    a.set(10)
+    b.set(10)
+    expect(seen).toEqual([2])
+    await Promise.resolve()
+    expect(seen).toEqual([2, 20])
+  })
+
+  test('flush applies them now', () => {
+    const count = signal(0)
+    const seen: number[] = []
+    watch(() => seen.push(count.get()))
+    count.set(1)
+    flush()
+    expect(seen).toEqual([0, 1])
+  })
+
+  test('are skipped when the value ends up the same', () => {
+    const count = signal(1)
+    const isPositive = computed(() => count.get() > 0)
+    let runs = 0
+    watch(() => (runs++, isPositive.get()))
+    count.set(2)
+    flush()
+    count.set(5)
+    count.set(2)
+    flush()
+    expect(runs).toBe(1)
+  })
+
+  test('never show a half-updated state (diamond)', () => {
+    const name = signal('a')
+    const upper = computed(() => name.get().toUpperCase())
+    const seen: string[] = []
+    watch(() => seen.push(name.get() + upper.get()))
+    name.set('b')
+    flush()
+    expect(seen).toEqual(['aA', 'bB'])
+  })
+
+  test('stop after the reaction stops', () => {
+    const count = signal(0)
+    let runs = 0
+    const stop = watch(() => (runs++, count.get()))
+    count.set(1)
+    stop()
+    flush()
+    count.set(2)
+    flush()
+    expect(runs).toBe(1)
+  })
+
+  test('untracked reads do not subscribe', () => {
+    const tracked = signal(0)
+    const ignored = signal(0)
+    let runs = 0
+    watch(() => (runs++, tracked.get(), untracked(() => ignored.get())))
+    ignored.set(1)
+    flush()
+    expect(runs).toBe(1)
+  })
+
+  test('one failing reaction does not stop the others, and it can recover', () => {
+    const errors = captureReportedErrors()
+    const count = signal(0)
+    const seen: string[] = []
+    watch(() => {
+      if (count.get() === 1) throw new Error('boom')
+      seen.push(`first ${count.get()}`)
+    })
+    watch(() => seen.push(`second ${count.get()}`))
+    count.set(1)
+    flush()
+    count.set(2)
+    flush()
+    expect(errors).toEqual(['boom'])
+    expect(seen).toEqual(['first 0', 'second 0', 'second 1', 'first 2', 'second 2'])
+  })
+
+  test('a loop between two reactions is reported, not endless', () => {
+    const a = signal(0)
+    const b = signal(0)
+    watch(() => b.set(a.get() + 1))
+    watch(() => a.set(b.get() + 1))
+    expect(() => flush()).toThrow('never settle')
+  })
+})
+
+test('random graphs always agree with a plain recalculation', () => {
+  let seed = 42
+  const random = (max: number) => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % max
+
+  for (let round = 0; round < 60; round++) {
+    const inputs = Array.from({ length: 4 }, () => signal(random(10)))
+    const nodes: ReadonlySignal<number>[] = [...inputs]
+    const plain: (() => number)[] = inputs.map((input) => () => untracked(() => input.get()))
+    for (let i = 0; i < 12; i++) {
+      const [a, b, c] = [random(nodes.length), random(nodes.length), random(nodes.length)]
+      const [na, nb, nc] = [nodes[a]!, nodes[b]!, nodes[c]!]
+      const [pa, pb, pc] = [plain[a]!, plain[b]!, plain[c]!]
+      nodes.push(computed(() => (na.get() % 2 ? nb.get() : nc.get()) + 1))
+      plain.push(() => (pa() % 2 ? pb() : pc()) + 1)
+    }
+    const shown = nodes.map(() => NaN)
+    nodes.forEach((node, i) => watch(() => (shown[i] = node.get())))
+    for (let step = 0; step < 20; step++) {
+      for (let n = random(3) + 1; n--; ) inputs[random(4)]!.set(random(10))
+      if (random(3) === 0) nodes[random(nodes.length)]!.get()
+      flush()
+      expect(shown).toEqual(plain.map((value) => value()))
+    }
+  }
+})

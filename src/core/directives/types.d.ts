@@ -1,1 +1,0 @@
-type Renderable = unknown | undefined;

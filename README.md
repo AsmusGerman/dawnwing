@@ -1,56 +1,41 @@
 <div align="center">
-  <img src="public/title.svg" alt="xzo title" width="320" align="middle" />
-  <img src="public/mascot.svg" alt="xzo mascot" width="120" align="middle" />
-  <p><em>Reactive browser-native UI, no Virtual DOM</em></p>
+  <img src="public/mascot.svg" alt="" width="120" />
+  <h1>zyo</h1>
+  <p><em>Describe your states once, place them anywhere.</em></p>
 </div>
 
-XZO is a small UI library built around JSX compiled by `babel-plugin-jsx-dom-expressions`, fine-grained reactivity from `@preact/signals-core`, scoped styles with `stylis`, and Constructable Stylesheets for zero style-tag DOM footprint.
+zyo is a small UI library built on signals. It has no virtual DOM: a change updates only the
+DOM that reads it. Lists, conditions and async data all work the same way, as **views**.
 
-## Objective / Aim
+> **Status:** being built, one stage at a time. Not published yet, and the API can still change.
 
-XZO aims to make browser-native UI development reactive without introducing framework-heavy abstractions. The library is built to keep code explicit and close to platform primitives while handling the hard runtime concerns internally.
+## What works today
 
-## Philosophy
+```ts
+import { computed, signal } from 'zyo'
 
-- Explicit over implicit: values flow downward intentionally via component return values and `scope`.
-- Closure is the contract: `template` and `styles` live with state and logic in the same setup function.
-- Library absorbs complexity: reconciliation, async state distribution, style scoping, and DOM anchoring are runtime concerns.
-- Browser-first runtime: use mature standards (DOM, events, Constructable Stylesheets) as the foundation.
+const count = signal(1)
+const double = computed(() => count.get() * 2)
 
-For a spec-style overview of architecture and concepts, see `docs/library-spec.md`.
-
-## Install
-
-```bash
-bun install
+count.set(5)
+double.get() // 10
 ```
 
-## Development
+## Roadmap
 
-```bash
-bun run dev
-```
+| Stage | What it adds |
+|---|---|
+| 1. Foundation | Tooling, real-browser tests, signals |
+| 2. Lifetimes | Scopes, effects, context |
+| 3. Rendering | Components, JSX, `view` |
+| 4. Sources | `each`, `when`, `match`, `resource`, `selector` |
+| 5. Platform | Custom elements, scoped styles |
+| 6. Real use | Example app, guides, benchmark in CI, package build |
+| 7. Router | Built on views |
 
-This serves the example from `demo/` using Vite 8 and Rolldown.
+The reasoning behind the design is in [docs/design.md](docs/design.md).
+To work on zyo, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Build
+## History
 
-```bash
-bun run build
-```
-
-## Typecheck
-
-```bash
-bun run typecheck
-```
-
-## Tooling
-
-`vite.config.ts` wires `@rolldown/plugin-babel` only for `.tsx` and `.jsx` files so Oxc can continue handling the rest of the pipeline. TypeScript keeps JSX intact with `jsx: "preserve"`, and Babel performs the DOM compilation step.
-
-## Limitations
-
-- Client-side only. SSR is out of scope for this MVP.
-- JSX compilation depends on Babel through `babel-plugin-jsx-dom-expressions`.
-- Constructable Stylesheets require modern browser support.
+zyo grew out of [xzo](https://github.com/AsmusGerman/xzo). The first commits here are xzo's.

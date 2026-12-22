@@ -1,0 +1,63 @@
+# Design
+
+## Who it is for
+
+First, people who add interactive components to pages that already exist: a Laravel or Rails
+app, a WordPress site, even a React app. Full single-page apps come after that.
+
+## Five ideas
+
+| Idea | Its one job |
+|---|---|
+| **Signal** | A value that changes. Read it with `get()`, change it with `set()`. |
+| **Scope** | A lifetime. Everything created inside a scope is cleaned up with it. |
+| **Context** | A typed value shared down the tree. |
+| **Component** | A function from props to DOM. It runs once, in its own scope. |
+| **View** | Zero or more keyed things on screen, each in its own scope. |
+
+Everything else is built from these. **If it can be built from `view` and scopes, it is not core.**
+
+## Views are the identity of the library
+
+A list shows 0 to n things. A condition shows 0 or 1. Async data shows 0 or 1 result, error or
+loading state. They are the same thing, so they share one implementation.
+
+A *source* is an object with one view per state. You describe the states once, then place them
+wherever the layout needs them:
+
+```tsx
+const orders = resource(() => user.get().id, fetchOrders)
+
+<header><orders.loading><Spinner /></orders.loading></header>
+<main><orders.data>{(data) => <Orders orders={data} />}</orders.data></main>
+```
+
+## Decisions
+
+**Signals use `get()` and `set()`.** This matches the TC39 signals proposal. TypeScript cannot
+narrow a method call, so `user.get() && user.get().name` is an error. In templates, views solve
+this by passing you the value that exists.
+
+**Updates are deferred to a microtask.** Several changes in a row cause one update. `flush()`
+applies pending updates immediately, for tests and for measuring layout.
+
+**The signal engine is replaceable.** `src/signals/` is the only folder that knows about
+`alien-signals`. If signals become part of JavaScript, only that folder changes.
+
+**Components are functions, not registered tag names.** They are typed, tree-shakeable and
+cannot collide with HTML elements. A wrapper turns one into a custom element when a plain HTML
+page needs it.
+
+**Props are read-only signals.** They stay reactive when destructured. `children` and event
+props such as `onAdd` (`on` plus a capital letter) are passed as they are.
+
+**Setup functions are imported, not methods on a context object.** `onMount`, `onCleanup`,
+`effect` and `inject` find the current scope themselves, so reusable logic is a plain function.
+They only work while setup runs synchronously.
+
+**No event delegation.** We measured it and any gain was within the noise. Without it,
+`event.currentTarget` is always the element you expect.
+
+## Not in scope for now
+
+A static site generator, a UI component kit, our own signal algorithm, server rendering.
