@@ -156,13 +156,16 @@ And in `tsconfig.json`, under `compilerOptions`:
 - [x] Components, typed JSX and `view`
 - [x] Sources
 - [x] Custom elements and scoped styles, to use zyo inside any page
-- [ ] An example app, guides, a speed check in CI, and an npm package
+- [x] An example app, a guide, and speed and size checks in CI
+- [ ] A first release on npm
 - [ ] A router
 
 ## Learn more
 
+- [Guide](docs/guide.md): signals, components, cleanup and context
 - [Guide to sources](docs/sources.md)
 - [Use zyo in any page](docs/elements.md)
+- [The shop example](examples/shop): search, a cart and a checkout
 - [Design](docs/design.md): the ideas behind zyo, and why it is the way it is
 - [Contributing](CONTRIBUTING.md)
 

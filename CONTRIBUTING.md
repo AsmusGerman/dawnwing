@@ -11,6 +11,17 @@ bun run check   # types, then tests
 Tests run in a real browser, not a simulated DOM. CI runs them in Chromium, Firefox and WebKit.
 To pick one locally: `BROWSER_NAME=firefox bun run test`.
 
+Other commands:
+
+| Command | What it does |
+|---|---|
+| `bun run example` | Opens the shop in `examples/shop`, with the library built from here |
+| `bun run bench` | Measures speed. Add `--base <folder>` to compare with another copy of zyo |
+| `bun run check:package` | Installs the packed library in an empty project, and checks its size |
+
+CI runs all of these. A pull request fails if it makes the library more than 20% slower than `main`,
+measured side by side on the same machine.
+
 ## Rules for the code
 
 - **Write for the next reader.** Prefer plain names and short functions. Comments say why, not what.
