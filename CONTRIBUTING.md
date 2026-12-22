@@ -33,3 +33,5 @@ measured side by side on the same machine.
 ## Pull requests
 
 One idea per pull request. `bun run check` must pass.
+
+To publish a version, see [RELEASING.md](RELEASING.md).

@@ -48,7 +48,8 @@ mount(App, document.body)
 Refreshing cancels the request before it, keeps the old data on screen, and ignores late answers.
 You did not write any of that.
 
-> **Status: in development.** Dawnwing is not on npm yet, and its API can still change.
+> **Status: alpha.** It is tested in Chromium, Firefox and WebKit, but its API can still change between
+> versions. Try it, and [tell us what gets in your way](https://github.com/AsmusGerman/dawnwing/issues).
 
 ## Sources
 
@@ -133,6 +134,11 @@ With `css`, its styles apply to that component only. See [Use Dawnwing in any pa
 
 ## Setup
 
+```bash
+npm install dawnwing@alpha
+npm install --save-dev vite typescript
+```
+
 Dawnwing compiles JSX with a Vite plugin:
 
 ```ts
@@ -152,15 +158,10 @@ And in `tsconfig.json`, under `compilerOptions`:
 }
 ```
 
-## Roadmap
+## What comes next
 
-- [x] Signals, scopes, effects and context
-- [x] Components, typed JSX and `view`
-- [x] Sources
-- [x] Custom elements and scoped styles, to use Dawnwing inside any page
-- [x] An example app, a guide, and speed and size checks in CI
-- [x] A router
-- [ ] A first release on npm
+Feedback on the alpha comes first. After that: a doctor that finds mistakes in your code, and our own
+compiler. See the [roadmap](docs/roadmap.md).
 
 ## Learn more
 
