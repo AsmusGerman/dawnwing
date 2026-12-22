@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { examine } from '../../src/doctor/examine'
 
-const IMPORTS = `import { component, computed, each, effect, inject, match, onCleanup, onMount, provide, resource, signal, untracked, view, when } from 'dawnwing'
+const IMPORTS = `import { boundary, component, computed, each, effect, inject, match, onCleanup, onMount, provide, resource, signal, untracked, view, when } from 'dawnwing'
 import { defineRoutes, router } from 'dawnwing/router'
 `
 
@@ -25,11 +25,13 @@ const cases: Record<string, Cases> = {
       'an error that is not shown': inComponent('const orders = resource(() => 1, load)', '<orders.data>{(o) => o.get()}</orders.data>'),
       'only the latest value is used': inComponent('const orders = resource(() => 1, load)\nconst n = computed(() => orders.latest())', '<p>{n.get()}</p>'),
       'taken apart without the error': inComponent('const { data, loading } = resource(() => 1, load)', '<data />'),
+      'a boundary that hides what failed': inComponent('const part = boundary()', '<part.content>x</part.content>'),
       'a case without its view': inComponent("const tab = match(() => t.get(), 'info', 'reviews')", '<tab.info>x</tab.info>'),
       'a page without its view': `const routes = defineRoutes({ home: '/', about: '/about' })\n${inComponent('const pages = router(routes)', '<pages.home>x</pages.home>')}`,
     },
     healthy: {
       'an error that is shown': inComponent('const orders = resource(() => 1, load)', '<p><orders.data /><orders.error>{(e) => e.get().message}</orders.error></p>'),
+      'a boundary that tells': inComponent('const part = boundary()', '<p><part.content>x</part.content><part.failed>sorry</part.failed></p>'),
       'an error handled in code': inComponent('const orders = resource(() => 1, load)\nconst Failed = orders.error', '<Failed>x</Failed>'),
       'given to someone else': inComponent('const orders = resource(() => 1, load)\nprovide(Orders, orders)'),
       'given to a component': inComponent('const orders = resource(() => 1, load)', '<List orders={orders} />'),

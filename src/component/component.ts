@@ -19,7 +19,12 @@ class ComponentScope extends Scope {
 
   callWhenMounted(callback: () => void): void {
     afterUpdates(() => {
-      if (!this.isDisposed) this.run(callback)
+      if (this.isDisposed) return
+      try {
+        this.run(callback)
+      } catch (error) {
+        this.fail(error)
+      }
     })
   }
 }

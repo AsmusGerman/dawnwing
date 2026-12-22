@@ -37,9 +37,9 @@ export abstract class Effect extends Scope {
     }
   }
 
-  protected override end(): void {
+  protected override endLifetime(): void {
     this.reaction.stop()
-    super.end()
+    super.endLifetime()
   }
 }
 
