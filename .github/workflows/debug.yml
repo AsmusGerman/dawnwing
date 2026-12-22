@@ -1,0 +1,19 @@
+name: Debug
+on:
+  push:
+    branches: ['debug/**']
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps webkit
+      - run: bunx vitest run tests/debug.test.tsx --reporter=verbose
+        env:
+          BROWSER_NAME: webkit
