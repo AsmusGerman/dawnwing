@@ -1,0 +1,62 @@
+import { expect, onTestFinished, test, vi } from 'vitest'
+import { App } from '../../examples/shop/src/App'
+import products from '../../examples/shop/public/products.json'
+import { flush } from '../../src'
+import { render } from '../helpers'
+
+function answerWith(...responses: Response[]): void {
+  const fetch = vi.spyOn(globalThis, 'fetch')
+  for (const response of responses) fetch.mockResolvedValueOnce(response)
+  onTestFinished(() => fetch.mockRestore())
+}
+
+function open() {
+  const page = render(App)
+  const click = (name: string) => {
+    const button = [...page.host.querySelectorAll('button')].find(
+      (button) => (button.getAttribute('aria-label') ?? button.textContent) === name,
+    )
+    if (!button) throw new Error(`No button "${name}"`)
+    button.click()
+    flush()
+  }
+  return { ...page, click }
+}
+
+test('search, fill the cart, change it and check out', async () => {
+  answerWith(Response.json(products))
+  const { click, find, host, text } = open()
+  expect(text()).toContain('Loading products')
+  await vi.waitFor(() => expect(text()).toContain('Coffee'))
+
+  const search = find<HTMLInputElement>('input')
+  search.value = 'fresh'
+  search.dispatchEvent(new Event('input'))
+  flush()
+  expect(host.querySelectorAll('img').length).toBe(3)
+
+  click('Add Apple')
+  click('Add Apple')
+  click('Add Milk')
+  expect(text()).toContain('2 × Apple')
+  expect(text()).toContain('Total $5.57')
+  expect(document.title).toBe('Shop (3)')
+
+  click('Remove one Apple')
+  click('Remove one Milk')
+  expect(text()).toContain('1 × Apple')
+  expect(text()).not.toContain('× Milk')
+
+  click('Check out')
+  expect(text()).toContain('You paid $1.29.')
+  expect(document.title).toBe('Shop')
+})
+
+test('explains a failure and tries again', async () => {
+  answerWith(new Response(null, { status: 503 }), Response.json(products))
+  const { click, text } = open()
+  await vi.waitFor(() => expect(text()).toContain('The shop answered 503'))
+  click('Try again')
+  await vi.waitFor(() => expect(text()).toContain('Coffee'))
+  expect(text()).not.toContain('503')
+})
