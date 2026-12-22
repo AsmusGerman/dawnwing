@@ -135,7 +135,7 @@ test('half of the content is never there, not even for a moment', () => {
   const { text } = guard(() => [
     <i>half</i>,
     () => {
-      throw new Error('other half')
+      throw new Error('broken')
     },
   ])
   expect(text()).not.toContain('half')
