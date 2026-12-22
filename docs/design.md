@@ -61,7 +61,14 @@ element. TypeScript rejects a signal there.
 `effect` and `inject` find the current scope themselves, so reusable logic is a plain function.
 They only work while setup runs synchronously.
 
-**No event delegation.** We measured it and any gain was within the noise. Without it,
+**Elements have no shadow DOM.** zyo elements should look at home in the page they are added to, so
+the page's styles reach in. `css` keeps our own styles from leaking out, with the browser's `@scope`
+instead of a CSS library.
+
+**Attributes are never guaranteed.** In `defineElement`, a prop that the component requires must have
+a default. The component itself can then trust its types.
+
+**No event delegation. We measured it and any gain was within the noise. Without it,
 `event.currentTarget` is always the element you expect.
 
 ## Known limits of the JSX compiler

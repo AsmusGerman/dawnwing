@@ -115,6 +115,20 @@ export function secondsSinceStart(): ReadonlySignal<number> {
 
 To share a value with everything below a component, use `createContext`, `provide` and `inject`.
 
+## In any page
+
+A component can become an HTML element, for a page made with Laravel, WordPress or anything else:
+
+```tsx
+defineElement('task-list', TaskList)
+```
+
+```html
+<task-list></task-list>
+```
+
+With `css`, its styles apply to that component only. See [Use zyo in any page](docs/elements.md).
+
 ## Setup
 
 zyo compiles JSX with a Vite plugin:
@@ -141,13 +155,14 @@ And in `tsconfig.json`, under `compilerOptions`:
 - [x] Signals, scopes, effects and context
 - [x] Components, typed JSX and `view`
 - [x] Sources
-- [ ] Custom elements and scoped styles, to use zyo inside any page
+- [x] Custom elements and scoped styles, to use zyo inside any page
 - [ ] An example app, guides, a speed check in CI, and an npm package
 - [ ] A router
 
 ## Learn more
 
 - [Guide to sources](docs/sources.md)
+- [Use zyo in any page](docs/elements.md)
 - [Design](docs/design.md): the ideas behind zyo, and why it is the way it is
 - [Contributing](CONTRIBUTING.md)
 
