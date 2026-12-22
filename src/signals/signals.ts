@@ -36,6 +36,8 @@ interface GraphNode extends ReactiveNode {
 let activeReader: ReactiveNode | undefined
 let readCycle = 0
 let runningReactions = 0
+/** Goes up with every change to any signal. */
+let changes = 0
 
 const { link, unlink, propagate, checkDirty, shallowPropagate } = createReactiveSystem({
   update: (node: GraphNode) => node.refresh?.() ?? false,
@@ -68,7 +70,8 @@ export class State<T> extends Readable<T> implements GraphNode, Signal<T> {
   subsTail: Edge = undefined
   private next: T
 
-  constructor(private value: T) {
+  /** `value` may be out of date: use `get()`. */
+  constructor(public value: T) {
     super()
     this.next = value
   }
@@ -83,6 +86,7 @@ export class State<T> extends Readable<T> implements GraphNode, Signal<T> {
     if (Object.is(this.next, value)) return
     this.next = value
     this.flags = MUTABLE | DIRTY
+    changes++
     if (this.subs) propagate(this.subs, runningReactions > 0)
   }
 
@@ -94,15 +98,24 @@ export class State<T> extends Readable<T> implements GraphNode, Signal<T> {
   }
 }
 
+/** What a computed read, and the value it got. */
+interface Memory {
+  source: State<unknown> | Computed<unknown>
+  value: unknown
+}
+
 export class Computed<T> extends Readable<T> implements GraphNode {
   flags = MUTABLE | DIRTY
   subs: Edge = undefined
   subsTail: Edge = undefined
   deps: Edge = undefined
   depsTail: Edge = undefined
-  private value: T | undefined = undefined
-  private error: unknown = undefined
+  /** What it calculated, or the error if it failed. */
+  value: unknown = undefined
   private failed = false
+  /** Only while nobody listens. See `rest`. */
+  private memories: Memory[] | undefined = undefined
+  private restedAt = 0
 
   constructor(private readonly calculate: () => T) {
     super()
@@ -112,11 +125,13 @@ export class Computed<T> extends Readable<T> implements GraphNode {
     if (this.flags & RUNNING) throw new Error('[dawnwing] A computed signal cannot read itself.')
     if (this.isOutOfDate() && this.refresh() && this.subs) shallowPropagate(this.subs)
     if (activeReader) link(this, activeReader, readCycle)
-    if (this.failed) throw this.error
+    else if (!this.subs) this.rest()
+    if (this.failed) throw this.value
     return this.value as T
   }
 
   private isOutOfDate(): boolean {
+    if (this.memories) return !this.wake()
     if (this.flags & DIRTY) return true
     if (!(this.flags & PENDING)) return false
     if (this.deps && checkDirty(this.deps, this)) return true
@@ -125,7 +140,7 @@ export class Computed<T> extends Readable<T> implements GraphNode {
   }
 
   refresh(): boolean {
-    const { value, error, failed } = this
+    const { value, failed } = this
     const outerReader = activeReader
     activeReader = this
     this.depsTail = undefined
@@ -137,22 +152,61 @@ export class Computed<T> extends Readable<T> implements GraphNode {
       this.failed = false
     } catch (caught) {
       // Remember the error, so that every reader sees it, not only the first.
-      this.error = caught
+      this.value = caught
       this.failed = true
     } finally {
       activeReader = outerReader
       this.flags &= ~RUNNING
+      this.memories = undefined
       dropStaleDependencies(this)
     }
 
-    return this.failed ? !failed || error !== this.error : failed || !Object.is(value, this.value)
+    return failed !== this.failed || !Object.is(value, this.value)
   }
 
-  /** Nobody is listening: let go of the dependencies and recalculate on the next read. */
   unwatched(): void {
+    if (this.flags & (DIRTY | PENDING)) {
+      dropAllDependencies(this)
+      this.flags = MUTABLE | DIRTY
+    } else this.rest()
+  }
+
+  /**
+   * Nobody is listening. Signals must not keep this computed alive, so it lets go of them. It
+   * remembers what they said, to know later whether its value is still right.
+   */
+  private rest(): void {
     if (!this.deps) return
+    this.memories = []
+    for (let edge: Edge = this.deps; edge; edge = edge.nextDep) {
+      const source = edge.dep as Memory['source']
+      this.memories.push({ source, value: source.value })
+    }
+    this.restedAt = changes
     dropAllDependencies(this)
-    this.flags = MUTABLE | DIRTY
+  }
+
+  /** Returns whether the value is still right. If someone listens now, it follows its signals again. */
+  private wake(): boolean {
+    if (!activeReader && this.restedAt === changes) return true
+    const memories = this.memories!
+    const outerReader = activeReader
+    activeReader &&= this
+    this.memories = undefined
+    this.depsTail = undefined
+    readCycle++
+    try {
+      if (!memories.every(({ source, value }) => Object.is(source.get(), value))) return false
+    } catch {
+      return false
+    } finally {
+      activeReader = outerReader
+    }
+    if (!activeReader) {
+      this.memories = memories
+      this.restedAt = changes
+    }
+    return true
   }
 }
 
@@ -235,6 +289,10 @@ export function pauseTracking(): ReactiveNode | undefined {
   const reader = activeReader
   activeReader = undefined
   return reader
+}
+
+export function isTracking(): boolean {
+  return activeReader !== undefined
 }
 
 export function resumeTracking(reader: ReactiveNode | undefined): void {

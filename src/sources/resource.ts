@@ -1,7 +1,7 @@
 import { effect } from '../lifetime/effect'
 import { onCleanup } from '../lifetime/scope'
 import { view, type View } from '../render/view'
-import { signal, untracked } from '../signals/signals'
+import { computed, signal, untracked } from '../signals/signals'
 import { shownIf } from './presence'
 
 export interface Resource<T> {
@@ -24,8 +24,8 @@ interface Loaded<T> {
 }
 
 /**
- * Data that arrives later. Loads again when a signal read by `input` changes, and cancels the
- * load before it. While `input` returns undefined there is nothing to load, and nothing shows.
+ * Data that arrives later. Loads again when what `input` returns changes, and cancels the load
+ * before it. While `input` returns undefined there is nothing to load, and nothing shows.
  *
  * ```tsx
  * const orders = resource(() => user.get()?.id, (id, { signal }) => fetchOrders(id, { signal }))
@@ -59,8 +59,9 @@ export function resource<Input, T>(
     isBusy.set(false)
   }
 
+  const current = computed(input)
   effect(() => {
-    const value = input()
+    const value = current.get()
     refetches.get()
     if (value === undefined) {
       loaded.set(undefined)

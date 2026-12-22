@@ -1,4 +1,5 @@
 import { view, type View } from '../render/view'
+import { computed } from '../signals/signals'
 import { shownIf } from './presence'
 
 type Falsy = false | 0 | 0n | '' | null | undefined
@@ -21,11 +22,12 @@ export interface When<T> {
  * ```
  */
 export function when<T>(read: () => T): When<T> {
+  const answer = computed(read)
   return {
     yes: view(() => {
-      const value = read()
+      const value = answer.get()
       return value ? [value as Exclude<T, Falsy>] : []
     }),
-    no: view(() => shownIf(!read())),
+    no: view(() => shownIf(!answer.get())),
   }
 }
