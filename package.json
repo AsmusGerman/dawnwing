@@ -2,7 +2,7 @@
   "name": "zyo",
   "version": "0.0.0",
   "private": true,
-  "description": "A small signals UI library: describe your states once, place them anywhere",
+  "description": "A small UI library built on signals. Describe your states once, place them anywhere. No virtual DOM.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

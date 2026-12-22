@@ -1,18 +1,74 @@
 <div align="center">
-  <img src="public/mascot.svg" alt="" width="120" />
+  <img src="public/mascot.svg" alt="The zyo dragon" width="140" />
   <h1>zyo</h1>
-  <p><em>Describe your states once, place them anywhere.</em></p>
+  <p><strong>Describe your states once, place them anywhere.</strong></p>
 </div>
 
-zyo is a small UI library built on signals. It has no virtual DOM: a change updates only the
-DOM that reads it. Lists, conditions and async data all work the same way, as **views**.
+zyo is a small UI library for TypeScript, built on signals. There is no virtual DOM: when a value
+changes, only the parts of the page that read it update.
 
-> **Status:** being built, one stage at a time. Not published yet, and the API can still change.
-
-## What works today
+What makes it different is the **source**. A list can be full or empty. Data can be loading, ready or
+broken. You describe those states once, and place each one wherever your layout needs it:
 
 ```tsx
-import { component, each, mount, signal } from 'zyo'
+import { component, mount, resource } from 'zyo'
+
+interface User {
+  id: number
+  name: string
+}
+
+async function fetchUsers(url: string, { signal }: { signal: AbortSignal }): Promise<User[]> {
+  const response = await fetch(url, { signal })
+  if (!response.ok) throw new Error(`The server answered ${response.status}`)
+  return response.json()
+}
+
+const App = component(() => {
+  const users = resource(() => '/api/users', fetchUsers)
+
+  return (
+    <main>
+      <header>
+        <h1>Users</h1>
+        <users.refreshing>Updating…</users.refreshing>
+        <button onClick={users.refetch}>Refresh</button>
+      </header>
+
+      <users.loading>Loading…</users.loading>
+      <users.data>{(list) => <p>{list.get().length} people</p>}</users.data>
+      <users.error>{(error) => <p role="alert">{error.get().message}</p>}</users.error>
+    </main>
+  )
+})
+
+mount(App, document.body)
+```
+
+Refreshing cancels the request before it, keeps the old data on screen, and ignores late answers.
+You did not write any of that.
+
+> **Status: in development.** zyo is not on npm yet, and its API can still change.
+
+## Sources
+
+| Source | Its states | For |
+|---|---|---|
+| `each` | `items`, `empty` | Lists |
+| `when` | `yes`, `no` | Conditions |
+| `match` | one per case | One of several |
+| `resource` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
+
+All four are built on one function, `view`, and so are the ones you write yourself.
+The [guide to sources](docs/sources.md) shows how.
+
+## Components
+
+A component is a function that runs once. Its props are signals, so they stay current even when you
+destructure them.
+
+```tsx
+import { component, each, signal } from 'zyo'
 
 interface Task {
   id: number
@@ -25,7 +81,7 @@ const TaskRow = component<{ task: Task; onRemove: () => void }>(({ task, onRemov
   </li>
 ))
 
-const App = component(() => {
+export const TaskList = component(() => {
   const tasks = signal<Task[]>([{ id: 1, title: 'Try zyo' }])
   const remove = (id: number) => tasks.set(tasks.get().filter((task) => task.id !== id))
 
@@ -39,14 +95,29 @@ const App = component(() => {
     </section>
   )
 })
-
-mount(App, document.body)
 ```
 
-`each` is a *source*: it describes the states of a list once, and you place them anywhere. There are
-also sources for conditions and async data, and you can write your own. See [docs/sources.md](docs/sources.md).
+## Reusable logic
 
-Add the compiler to Vite:
+Logic without UI is a plain function. It cleans up after itself, together with the component that
+uses it.
+
+```ts
+import { onCleanup, signal, type ReadonlySignal } from 'zyo'
+
+export function secondsSinceStart(): ReadonlySignal<number> {
+  const seconds = signal(0)
+  const timer = setInterval(() => seconds.set(seconds.get() + 1), 1000)
+  onCleanup(() => clearInterval(timer))
+  return seconds
+}
+```
+
+To share a value with everything below a component, use `createContext`, `provide` and `inject`.
+
+## Setup
+
+zyo compiles JSX with a Vite plugin:
 
 ```ts
 // vite.config.ts
@@ -56,23 +127,31 @@ import { zyo } from 'zyo/vite'
 export default defineConfig({ plugins: [zyo()] })
 ```
 
-And to `tsconfig.json`: `"jsx": "preserve", "jsxImportSource": "zyo"`.
+And in `tsconfig.json`, under `compilerOptions`:
+
+```json
+{
+  "jsx": "preserve",
+  "jsxImportSource": "zyo"
+}
+```
 
 ## Roadmap
 
-| Stage | What it adds |
-|---|---|
-| 1. Foundation | Tooling, real-browser tests, signals |
-| 2. Lifetimes | Scopes, effects, context |
-| 3. Rendering | Components, JSX, `view` |
-| 4. Sources | `each`, `when`, `match`, `resource`, `selector` |
-| 5. Platform | Custom elements, scoped styles |
-| 6. Real use | Example app, guides, benchmark in CI, package build |
-| 7. Router | Built on views |
+- [x] Signals, scopes, effects and context
+- [x] Components, typed JSX and `view`
+- [x] Sources
+- [ ] Custom elements and scoped styles, to use zyo inside any page
+- [ ] An example app, guides, a speed check in CI, and an npm package
+- [ ] A router
 
-The reasoning behind the design is in [docs/design.md](docs/design.md).
-To work on zyo, read [CONTRIBUTING.md](CONTRIBUTING.md).
+## Learn more
 
-## History
+- [Guide to sources](docs/sources.md)
+- [Design](docs/design.md): the ideas behind zyo, and why it is the way it is
+- [Contributing](CONTRIBUTING.md)
 
-zyo grew out of [xzo](https://github.com/AsmusGerman/xzo). The first commits here are xzo's.
+zyo is the new version of [xzo](https://github.com/AsmusGerman/xzo), rebuilt from the ground up with
+the same goal: UI that stays close to the browser. Its history is part of this repository.
+
+[MIT](LICENSE)
