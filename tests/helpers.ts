@@ -1,5 +1,6 @@
 import { onTestFinished } from 'vitest'
 import { mount, type Component } from '../src'
+import { navigate } from '../src/router'
 
 /** Collects errors that Dawnwing reports to the page, and stops them from failing the test run. */
 export function captureReportedErrors(): string[] {
@@ -37,4 +38,16 @@ export function render(App: Component, setup?: () => void) {
       return element
     },
   }
+}
+
+/**
+ * Starts a test at `/`, and returns to the address of the test frame afterwards.
+ *
+ * It adds an entry to the history instead of replacing the first one. That one belongs to the
+ * frame that the test runs in, and WebKit sometimes restores its original address.
+ */
+export function startAtRoot(): void {
+  const start = location.href
+  navigate('/')
+  onTestFinished(() => navigate(start))
 }

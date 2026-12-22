@@ -3,13 +3,9 @@ import { App } from '../../examples/shop/src/App'
 import products from '../../examples/shop/public/products.json'
 import { flush } from '../../src'
 import { navigate } from '../../src/router'
-import { render } from '../helpers'
+import { render, startAtRoot } from '../helpers'
 
-const start = location.href
-beforeEach(() => {
-  navigate('/', { replace: true })
-  return () => navigate(start, { replace: true })
-})
+beforeEach(startAtRoot)
 
 function answerWith(...responses: Response[]): void {
   const fetch = vi.spyOn(globalThis, 'fetch')
