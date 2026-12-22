@@ -2,7 +2,7 @@ import { isSignal, Readable, type ReadonlySignal } from '../signals/signals'
 import { childrenOf } from '../render/children'
 
 /** `children` and event props (`onAdd`) are passed as they are. Everything else is a signal. */
-type IsPassedAsIs<Name> = Name extends 'children'
+export type IsPassedAsIs<Name> = Name extends 'children'
   ? true
   : Name extends `on${infer Letter}${string}`
     ? Letter extends Lowercase<Letter>
@@ -21,7 +21,11 @@ export type PropsInput<P> = {
 }
 
 function isPassedAsIs(name: string): boolean {
-  if (name === 'children') return true
+  return name === 'children' || isEventProp(name)
+}
+
+/** `onAdd` is an event, `online` is not. */
+export function isEventProp(name: string): boolean {
   if (!name.startsWith('on')) return false
   const letter = name.charAt(2)
   return letter !== letter.toLowerCase()
