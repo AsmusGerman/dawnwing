@@ -12,36 +12,39 @@ DOM that reads it. Lists, conditions and async data all work the same way, as **
 ## What works today
 
 ```tsx
-import { component, mount, onCleanup, signal, view } from 'zyo'
+import { component, each, mount, signal } from 'zyo'
 
 interface Task {
   id: number
   title: string
 }
 
-const TaskRow = component<{ task: Task; onRemove: () => void }>(({ task, onRemove }) => {
-  onCleanup(() => console.log('removed'))
-  return (
-    <li>
-      {task.get().title} <button onClick={onRemove}>Remove</button>
-    </li>
-  )
-})
+const TaskRow = component<{ task: Task; onRemove: () => void }>(({ task, onRemove }) => (
+  <li>
+    {task.get().title} <button onClick={onRemove}>Remove</button>
+  </li>
+))
 
 const App = component(() => {
   const tasks = signal<Task[]>([{ id: 1, title: 'Try zyo' }])
   const remove = (id: number) => tasks.set(tasks.get().filter((task) => task.id !== id))
 
-  const Tasks = view(() => tasks.get(), (task) => task.id)
+  const list = each(() => tasks.get(), (task) => task.id)
   return (
-    <ul>
-      <Tasks>{(task) => <TaskRow task={task} onRemove={() => remove(task.get().id)} />}</Tasks>
-    </ul>
+    <section>
+      <ul>
+        <list.items>{(task) => <TaskRow task={task} onRemove={() => remove(task.get().id)} />}</list.items>
+      </ul>
+      <list.empty>Nothing to do</list.empty>
+    </section>
   )
 })
 
 mount(App, document.body)
 ```
+
+`each` is a *source*: it describes the states of a list once, and you place them anywhere. There are
+also sources for conditions and async data, and you can write your own. See [docs/sources.md](docs/sources.md).
 
 Add the compiler to Vite:
 
