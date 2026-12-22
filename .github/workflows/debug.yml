@@ -15,7 +15,6 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps webkit
       - run: |
-          for i in 1 2 3; do echo "=== alone $i"; bunx vitest run tests/examples || true; done
-          for i in 1 2 3; do echo "=== all $i"; bunx vitest run || true; done
+          for i in $(seq 1 12); do echo "=== all $i"; bunx vitest run || true; done
         env:
           BROWSER_NAME: webkit

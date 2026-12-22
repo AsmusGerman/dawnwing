@@ -1,13 +1,11 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { component, computed, flush, onCleanup, resource } from '../../src'
 import { defineRoutes, navigate, router, url } from '../../src/router'
-import { createHost, render } from '../helpers'
+import { createHost, render, startAtRoot } from '../helpers'
 
 const routes = defineRoutes({ home: '/', product: '/products/:id', account: '/account' })
 
-const start = location.href
-beforeEach(() => navigate('/', { replace: true }))
-afterEach(() => navigate(start, { replace: true }))
+beforeEach(startAtRoot)
 
 /** Waits for the browser to have gone back or forward. */
 const travel = async (steps: number) => {

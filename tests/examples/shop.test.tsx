@@ -2,14 +2,10 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { App } from '../../examples/shop/src/App'
 import products from '../../examples/shop/public/products.json'
 import { flush } from '../../src'
-import { navigate, url } from '../../src/router'
-import { render } from '../helpers'
+import { navigate } from '../../src/router'
+import { render, startAtRoot } from '../helpers'
 
-const start = location.href
-beforeEach(() => {
-  navigate('/', { replace: true })
-  return () => navigate(start, { replace: true })
-})
+beforeEach(startAtRoot)
 
 function answerWith(...responses: Response[]): void {
   const fetch = vi.spyOn(globalThis, 'fetch')
@@ -60,13 +56,8 @@ test('search, fill the cart, change it and check out', async () => {
   expect(text()).toContain('Aged cheddar')
   expect(text()).toContain('1 × Apple')
   click('Add for $5.79')
-  const log: string[] = []
-  const say = (w: string) => log.push(`${w}: ${location.pathname}${location.search} | ${url.get().pathname}${url.get().search} | imgs ${host.querySelectorAll('img').length} | input ${host.querySelector('input')?.value} | len ${history.length}`)
-  say('before'); addEventListener('popstate', () => say('popstate'))
-  host.addEventListener('input', (e) => log.push(`INPUT EVENT trusted=${e.isTrusted} type=${(e as InputEvent).inputType} value=${(e.target as HTMLInputElement).value}`), true)
   history.back()
-  for (const ms of [0, 20, 100, 500]) { await new Promise((r) => setTimeout(r, ms)); say(`+${ms}`) }
-  if (host.querySelectorAll('img').length !== 3) throw new Error('TRACE ' + log.join(' ## '))
+  await vi.waitFor(() => expect(host.querySelectorAll('img').length).toBe(3))
   expect(find<HTMLInputElement>('input').value).toBe('fresh')
 
   click('Remove one Cheese')
