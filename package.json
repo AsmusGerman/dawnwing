@@ -54,12 +54,16 @@
   "workspaces": [
     "examples/*"
   ],
+  "bin": {
+    "dawnwing": "dist/cli.js"
+  },
   "scripts": {
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
+    "doctor": "bun src/doctor/cli.ts doctor .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "bun run typecheck && bun run test",
+    "check": "bun run typecheck && bun run doctor && bun run test",
     "check:package": "scripts/check-package.sh",
     "example": "bun run build && cd examples/shop && bun run dev",
     "bench": "bun bench/compare.ts",

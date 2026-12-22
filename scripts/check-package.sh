@@ -57,7 +57,7 @@ const count = signal(0)
 const routes = defineRoutes({ home: '/', letter: '/letters/:name' })
 const Pages = component(() => {
   const pages = router(routes)
-  return <pages.letter>{(params) => <a href={routes.home()}>{params.get().name}</a>}</pages.letter>
+  return <p><pages.home>Home</pages.home><pages.letter>{(params) => <a href={routes.home()}>{params.get().name}</a>}</pages.letter></p>
 })
 mount(Pages, document.body)
 
@@ -71,6 +71,15 @@ bun add ./dawnwing.tgz > /dev/null
 bun add -d vite@8 typescript@6 > /dev/null
 bunx tsc
 bunx vite build --logLevel warn
+
+# The command has to run in Node, and to tell a healthy project from a sick one.
+node node_modules/.bin/dawnwing doctor
+echo "import { signal } from 'dawnwing'; const list = signal([1]); list.get().push(2)" > sick.ts
+if node node_modules/.bin/dawnwing doctor sick.ts > /dev/null; then
+  echo "The doctor missed a problem." >&2
+  exit 1
+fi
+rm sick.ts
 
 check_size() {
   local name="$1" limit="$2" code="$3"

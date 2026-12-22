@@ -37,10 +37,19 @@ export class Scope {
     else this.cleanups = [cleanup]
   }
 
+  /**
+   * Handles an error that happened inside the scope after its setup, when there is no caller left
+   * to catch it. It goes up until a boundary takes it, or else to the page.
+   */
+  fail(error: unknown): void {
+    if (this.parent) this.parent.fail(error)
+    else reportError(error)
+  }
+
   dispose(): void {
     if (this.isDisposed) return
     this.detach()
-    this.end()
+    this.endLifetime()
   }
 
   /** Ends everything inside the scope, but keeps the scope itself usable. */
@@ -50,7 +59,7 @@ export class Scope {
     while (child) {
       const { next } = child
       // No need to detach: the whole list of children is going away.
-      child.end()
+      child.endLifetime()
       child = next
     }
 
@@ -68,7 +77,7 @@ export class Scope {
   }
 
   /** Subclasses override this to release what they hold. */
-  protected end(): void {
+  protected endLifetime(): void {
     if (this.isDisposed) return
     this.isDisposed = true
     this.clear()

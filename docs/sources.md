@@ -9,6 +9,7 @@ layout needs it, as often as you like.
 | `when(read)` | `yes`, `no` | Conditions |
 | `match(read, ...cases)` | one per case | One of several |
 | `resource(input, load)` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
+| `boundary()` | `content`, `failed` | A part of the page that may break |
 
 They combine, because each one is just functions and views:
 
@@ -21,6 +22,7 @@ const found = each(
 )
 
 <products.loading><Spinner /></products.loading>
+<products.error>{(error) => <p role="alert">{error.get().message}</p>}</products.error>
 <products.data>
   <found.items>{(product) => <ProductCard product={product} />}</found.items>
   <found.empty>Nothing matches</found.empty>
@@ -28,6 +30,37 @@ const found = each(
 ```
 
 Typing in the filter does not load again: only the first function of `resource` decides that.
+
+## When a part of the page breaks
+
+An error in one component should not take the rest with it. Put the part that may break in a boundary:
+
+```tsx
+const chart = boundary()
+
+<chart.content><Chart data={data.get()} /></chart.content>
+<chart.failed>
+  {(error) => (
+    <p role="alert">
+      The chart is not available. <button onClick={chart.retry}>Try again</button>
+    </p>
+  )}
+</chart.failed>
+```
+
+If something in `content` fails, all of it is removed and cleaned up, and `failed` is shown. `retry`
+creates the content again from the start.
+
+- **It catches** errors in components, tags, effects and `onMount`, now and in later updates.
+- **It does not catch** errors in event listeners, because the page is still intact then. Handle those
+  where they happen. A request that fails is not an error of the page either: show the `error` of the
+  `resource`.
+- **You still hear about it.** Errors are written to the console, or sent where you want:
+  `boundary({ onError: (error) => report(error) })`.
+- Put `failed` next to `content`, not in it. If `failed` breaks too, the next boundary outside takes it.
+
+An element made with `defineElement` often lives in a page that is not yours. A boundary around its
+content lets it fail politely.
 
 ## Write your own
 

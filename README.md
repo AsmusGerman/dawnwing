@@ -59,6 +59,7 @@ You did not write any of that.
 | `when` | `yes`, `no` | Conditions |
 | `match` | one per case | One of several |
 | `resource` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
+| `boundary` | `content`, `failed` | A part that may break |
 
 The [router](docs/router.md) is a source too: its states are your pages.
 
@@ -132,6 +133,22 @@ defineElement('task-list', TaskList)
 
 With `css`, its styles apply to that component only. See [Use Dawnwing in any page](docs/elements.md).
 
+## A doctor for your code
+
+```bash
+npx dawnwing doctor
+```
+
+It finds what TypeScript cannot, such as a request whose error you never show:
+
+```text
+src/Orders.tsx:12:18  forgotten-state
+  "orders" can fail, but its error is not shown anywhere.
+```
+
+You see the same while you develop, in the output of Vite. All checks are in
+[the doctor's guide](docs/doctor.md).
+
 ## Setup
 
 ```bash
@@ -160,14 +177,15 @@ And in `tsconfig.json`, under `compilerOptions`:
 
 ## What comes next
 
-Feedback on the alpha comes first. After that: a doctor that finds mistakes in your code, and our own
-compiler. See the [roadmap](docs/roadmap.md).
+Feedback on the alpha comes first. After that: forms, and our own compiler. See the
+[roadmap](docs/roadmap.md).
 
 ## Learn more
 
 - [Guide](docs/guide.md): signals, components, cleanup and context
 - [Guide to sources](docs/sources.md)
 - [Router](docs/router.md)
+- [Doctor](docs/doctor.md)
 - [Use Dawnwing in any page](docs/elements.md)
 - [The shop example](examples/shop): pages, search, a cart and a checkout
 - [Design](docs/design.md): the ideas behind Dawnwing, and why it is the way it is

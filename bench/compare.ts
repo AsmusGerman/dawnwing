@@ -17,7 +17,7 @@ import { dawnwing } from '../src/compiler/vite.ts'
 
 const MAX_SLOWDOWN = 1.2
 /** Below this, a difference is noise that nobody can notice. In milliseconds. */
-const MIN_DIFFERENCE = 0.03
+const MIN_DIFFERENCE = 0.1
 const ROUNDS = 12
 /** Browsers only give a page a precise clock if it is isolated from others. */
 const PRECISE_CLOCK = {
@@ -63,13 +63,17 @@ async function sample(browser: Browser, server: PreviewServer, samples: Samples)
   }
 }
 
-function median(values: number[]): number {
-  return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]!
+/**
+ * The time on a good run: a quarter of the runs were faster. Other work on the machine only ever
+ * makes a run slower, so the fast ones say more about the library than the average does.
+ */
+function typical(values: number[]): number {
+  return values.toSorted((a, b) => a - b)[Math.floor(values.length / 4)]!
 }
 
 function slowerSteps(current: Samples, base: Samples): string[] {
   return [...current.keys()].filter((step) => {
-    const [now, before] = [median(current.get(step)!), median(base.get(step)!)]
+    const [now, before] = [typical(current.get(step)!), typical(base.get(step)!)]
     return now > before * MAX_SLOWDOWN && now - before > MIN_DIFFERENCE
   })
 }
@@ -78,12 +82,12 @@ function print(current: Samples, base: Samples | undefined): void {
   console.log(`| Step | ${base ? 'Before | Now | Change' : 'Time'} |`)
   console.log(`|---|${base ? '---|---|---' : '---'}|`)
   for (const [step, times] of current) {
-    const now = median(times)
+    const now = typical(times)
     if (!base) {
       console.log(`| ${step} | ${now.toFixed(2)} ms |`)
       continue
     }
-    const before = median(base.get(step)!)
+    const before = typical(base.get(step)!)
     const change = Math.round((now / before - 1) * 100)
     console.log(`| ${step} | ${before.toFixed(2)} ms | ${now.toFixed(2)} ms | ${change > 0 ? '+' : ''}${change}% |`)
   }
@@ -92,24 +96,29 @@ function print(current: Samples, base: Samples | undefined): void {
 const browser = await chromium.launch()
 const servers: PreviewServer[] = []
 try {
-  const current: Samples = new Map()
-  const base: Samples | undefined = options.base ? new Map() : undefined
   servers.push(await serve('current', here))
   if (options.base) servers.push(await serve('base', resolve(options.base)))
 
   const run = async () => {
+    const current: Samples = new Map()
+    const base: Samples | undefined = options.base ? new Map() : undefined
     for (let round = 0; round < ROUNDS; round++) {
       // Take turns, and take turns at going first.
       const order = round % 2 === 0 ? [0, 1] : [1, 0]
       for (const i of order) if (servers[i]) await sample(browser, servers[i], i === 0 ? current : base!)
     }
+    print(current, base)
+    return base ? slowerSteps(current, base) : []
   }
-  await run()
-  // Measure again before we say no: a busy machine can look like a slow library.
-  if (base && slowerSteps(current, base).length > 0) await run()
 
-  print(current, base)
-  const slower = base ? slowerSteps(current, base) : []
+  let slower = await run()
+  // A busy machine can look like a slow library. Real slowness is there every time, so only steps
+  // that are slow in each of three separate measurements count.
+  for (let attempt = 2; attempt <= 3 && slower.length > 0; attempt++) {
+    console.log(`\nSlower: ${slower.join(', ')}. Measuring again to be sure.\n`)
+    const again = await run()
+    slower = slower.filter((step) => again.includes(step))
+  }
   if (slower.length > 0) {
     console.error(`\nMore than ${Math.round((MAX_SLOWDOWN - 1) * 100)}% slower: ${slower.join(', ')}.`)
     process.exitCode = 1

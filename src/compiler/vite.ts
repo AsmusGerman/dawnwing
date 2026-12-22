@@ -1,19 +1,44 @@
 import { transformAsync } from '@babel/core'
 import jsxCompiler from 'babel-plugin-jsx-dom-expressions'
 import type { Plugin } from 'vite'
+import { examine } from '../doctor/examine.ts'
+import { describe } from '../doctor/report.ts'
 import { liveContent } from './live-content.ts'
 
 const JSX_FILE = /\.[jt]sx$/
+const CODE_FILE = /\.[jt]sx?$/
+
+export interface DawnwingOptions {
+  /** Shows the problems that the doctor finds, while you develop. On unless you turn it off. */
+  doctor?: boolean
+}
 
 /** Compiles JSX to direct DOM operations. Add it to `plugins` in your Vite config. */
-export function dawnwing(): Plugin {
+export function dawnwing({ doctor = true }: DawnwingOptions = {}): Plugin {
+  let isDeveloping = false
+
   return {
     name: 'dawnwing',
     enforce: 'pre',
 
+    config: () => ({
+      // Vite looks for dependencies before our transform runs. Without this, and without a
+      // tsconfig.json, it takes the tags for React's and complains that React is missing.
+      optimizeDeps: { rolldownOptions: { transform: { jsx: 'preserve' } } },
+    }),
+
+    configResolved(config) {
+      isDeveloping = config.command === 'serve' && config.mode !== 'test'
+    },
+
     async transform(code, id) {
       const file = id.split('?')[0]!
-      if (!JSX_FILE.test(file) || file.includes('/node_modules/')) return null
+      if (!CODE_FILE.test(file) || file.includes('/node_modules/')) return null
+
+      if (doctor && isDeveloping) {
+        for (const problem of examine(file, code)) this.warn(`\n${describe(problem, code)}\n`)
+      }
+      if (!JSX_FILE.test(file)) return null
 
       const result = await transformAsync(code, {
         filename: file,

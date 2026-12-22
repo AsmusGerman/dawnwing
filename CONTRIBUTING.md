@@ -5,7 +5,7 @@ You need [Bun](https://bun.sh).
 ```bash
 bun install
 bunx playwright install chromium
-bun run check   # types, then tests
+bun run check   # types, the doctor, then tests
 ```
 
 Tests run in a real browser, not a simulated DOM. CI runs them in Chromium, Firefox and WebKit.
@@ -29,6 +29,12 @@ measured side by side on the same machine.
 - **Every bug fix comes with a test** that fails without it.
 - **Keep the core small.** See the rule in [docs/design.md](docs/design.md).
 - **Error messages** start with `[dawnwing]`, say what happened, and say how to fix it.
+
+## Add a check to the doctor
+
+A check is one file in `src/doctor/checks/`. In `tests/doctor/checks.test.ts`, give it code that it must
+find, and at least as much code that looks similar and is fine. **If it cannot be sure, it stays quiet.**
+A false alarm is worse than a miss.
 
 ## Pull requests
 

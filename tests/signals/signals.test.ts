@@ -5,7 +5,7 @@ import { captureReportedErrors } from '../helpers'
 
 /** Stage 1 has no public effect yet, so the tests watch signals with a bare reaction. */
 function watch(run: () => void): () => void {
-  const reaction = new Reaction({ react: run })
+  const reaction = new Reaction({ react: run, fail: (error) => reportError(error) })
   reaction.start()
   onTestFinished(() => reaction.stop())
   return () => reaction.stop()

@@ -21,13 +21,26 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ['tests/**/*.test.{ts,tsx}'],
-    browser: {
-      enabled: true,
-      headless: true,
-      screenshotFailures: false,
-      provider: playwright(),
-      instances: [{ browser }],
-    },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'page',
+          include: ['tests/**/*.test.{ts,tsx}'],
+          exclude: ['tests/doctor/**'],
+          browser: {
+            enabled: true,
+            headless: true,
+            screenshotFailures: false,
+            provider: playwright(),
+            instances: [{ browser }],
+          },
+        },
+      },
+      {
+        // The doctor reads files, so it runs on the computer and not in a page.
+        test: { name: 'doctor', include: ['tests/doctor/**/*.test.ts'], environment: 'node' },
+      },
+    ],
   },
 })

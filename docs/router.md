@@ -99,6 +99,7 @@ const AdminPage = component(() => {
   return (
     <>
       <page.loading>Loading…</page.loading>
+      <page.error>This page could not be loaded.</page.error>
       <page.data>{(module) => module.get().Admin({})}</page.data>
     </>
   )

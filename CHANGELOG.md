@@ -10,8 +10,10 @@ The first version. It is a new library, not an update of xzo: nothing from xzo's
 - **Lifetimes:** `effect`, `onCleanup`, `createScope`, and context with `createContext`, `provide`, `inject`
 - **Components:** `component`, `mount`, `onMount`, `forwardProps`, and typed JSX through a Vite plugin
 - **Sources:** `each`, `when`, `match`, `resource`, `selector`, and `view` to write your own
+- **Errors:** `boundary` keeps a part of the page that breaks away from the rest
 - **Any page:** `defineElement` for custom elements, and `css` for scoped styles
 - **Router:** `defineRoutes`, `router`, `navigate`, `url`, from `dawnwing/router`
+- **Doctor:** `npx dawnwing doctor` finds mistakes that TypeScript cannot see, also in Vite while you develop
 
 Known limits:
 

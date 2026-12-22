@@ -31,6 +31,7 @@ export const ProductPage = component<{ id: string }>(({ id }) => {
         <a href={routes.shop()}>All products</a>
       </p>
       <products.loading>Loading…</products.loading>
+      <products.error>{(error) => <p role="alert">{error.get().message}.</p>}</products.error>
       <products.data>
         <found.yes>
           {(product) => (
