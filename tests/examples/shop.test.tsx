@@ -1,8 +1,11 @@
-import { expect, onTestFinished, test, vi } from 'vitest'
+import { beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { App } from '../../examples/shop/src/App'
 import products from '../../examples/shop/public/products.json'
 import { flush } from '../../src'
-import { render } from '../helpers'
+import { navigate } from '../../src/router'
+import { render, startAtRoot } from '../helpers'
+
+beforeEach(startAtRoot)
 
 function answerWith(...responses: Response[]): void {
   const fetch = vi.spyOn(globalThis, 'fetch')
@@ -47,9 +50,21 @@ test('search, fill the cart, change it and check out', async () => {
   expect(text()).toContain('1 × Apple')
   expect(text()).not.toContain('× Milk')
 
+  // The cart stays while you look at a product, and so does the search when you go back.
+  find<HTMLAnchorElement>('a[href="/products/4"]').click()
+  flush()
+  expect(text()).toContain('Aged cheddar')
+  expect(text()).toContain('1 × Apple')
+  click('Add for $5.79')
+  history.back()
+  await vi.waitFor(() => expect(host.querySelectorAll('img').length).toBe(3))
+  expect(find<HTMLInputElement>('input').value).toBe('fresh')
+
+  click('Remove one Cheese')
   click('Check out')
   expect(text()).toContain('You paid $1.29.')
   expect(document.title).toBe('Shop')
+  expect(location.pathname).toBe('/thanks')
 })
 
 test('explains a failure and tries again', async () => {
@@ -59,4 +74,13 @@ test('explains a failure and tries again', async () => {
   click('Try again')
   await vi.waitFor(() => expect(text()).toContain('Coffee'))
   expect(text()).not.toContain('503')
+})
+
+test('an unknown product and an unknown page are explained', async () => {
+  answerWith(Response.json(products))
+  const { text } = open()
+  navigate('/products/99')
+  await vi.waitFor(() => expect(text()).toContain('We do not have this product'))
+  navigate('/nowhere')
+  expect(text()).toContain('There is nothing here')
 })

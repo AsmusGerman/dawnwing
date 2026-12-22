@@ -68,7 +68,11 @@ instead of a CSS library.
 **Attributes are never guaranteed.** In `defineElement`, a prop that the component requires must have
 a default. The component itself can then trust its types.
 
-**No event delegation. We measured it and any gain was within the noise. Without it,
+**The router is a source.** Each page is a view, so guards are conditions, layouts are components, and
+there is nothing new to learn. It only takes over links to its own pages, because Dawnwing often
+lives inside a site that a server makes.
+
+**No event delegation.** We measured it and any gain was within the noise. Without it,
 `event.currentTarget` is always the element you expect.
 
 ## Known limits of the JSX compiler

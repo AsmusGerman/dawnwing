@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "zyo",
+      "name": "dawnwing",
       "dependencies": {
         "@babel/core": "^7",
         "alien-signals": "^3.2.1",
@@ -185,7 +185,7 @@
 
     "convert-source-map": ["convert-source-map@2.0.0", "", {}, "sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg=="],
 
-    "dawnwing": ["zyo@root:", {}],
+    "dawnwing": ["dawnwing@root:", {}],
 
     "dawnwing-example-shop": ["dawnwing-example-shop@workspace:examples/shop"],
 

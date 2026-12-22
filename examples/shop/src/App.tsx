@@ -1,8 +1,11 @@
-import { component, css, effect, match, provide, signal } from 'dawnwing'
+import { component, css, effect, provide, signal } from 'dawnwing'
+import { navigate, router } from 'dawnwing/router'
 import { CartContext, createCart } from './cart'
 import { CartSummary } from './CartSummary'
 import { ProductList } from './ProductList'
-import { formatPrice } from './products'
+import { ProductPage } from './ProductPage'
+import { formatPrice, loadProducts, ProductsContext } from './products'
+import { routes } from './routes'
 
 const styles = css`
   :scope {
@@ -35,10 +38,10 @@ const styles = css`
 export const App = component(() => {
   const cart = createCart()
   provide(CartContext, cart)
+  provide(ProductsContext, loadProducts())
 
   const paid = signal(0)
-  const page = signal<'shop' | 'thanks'>('shop')
-  const current = match(() => page.get(), 'shop', 'thanks')
+  const pages = router(routes)
 
   effect(() => {
     document.title = cart.count.get() > 0 ? `Shop (${cart.count.get()})` : 'Shop'
@@ -47,7 +50,7 @@ export const App = component(() => {
   function checkOut(): void {
     paid.set(cart.total.get())
     cart.clear()
-    page.set('thanks')
+    navigate(routes.thanks())
   }
 
   return (
@@ -57,24 +60,26 @@ export const App = component(() => {
         <span>{cart.count.get()} in cart</span>
       </header>
 
-      <current.shop>
-        <div class="columns">
-          <div class="panel">
-            <ProductList />
-          </div>
-          <aside class="panel">
-            <CartSummary onCheckout={checkOut} />
-          </aside>
-        </div>
-      </current.shop>
-
-      <current.thanks>
+      <div class="columns">
         <div class="panel">
-          <h2>Thank you</h2>
-          <p>You paid {formatPrice(paid.get())}.</p>
-          <button onClick={() => page.set('shop')}>Back to the shop</button>
+          <pages.shop>
+            <ProductList />
+          </pages.shop>
+          <pages.product>{(params) => <ProductPage id={params.get().id} />}</pages.product>
+          <pages.thanks>
+            <h2>Thank you</h2>
+            <p>You paid {formatPrice(paid.get())}.</p>
+            <a href={routes.shop()}>Back to the shop</a>
+          </pages.thanks>
+          <pages.notFound>
+            <h2>There is nothing here</h2>
+            <a href={routes.shop()}>Go to the shop</a>
+          </pages.notFound>
         </div>
-      </current.thanks>
+        <aside class="panel">
+          <CartSummary onCheckout={checkOut} />
+        </aside>
+      </div>
     </main>
   )
 })
