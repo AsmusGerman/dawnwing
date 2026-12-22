@@ -14,6 +14,8 @@ jobs:
           key: playwright-webkit-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps webkit
-      - run: bunx vitest run tests/debug.test.tsx --reporter=verbose
+      - run: |
+          for i in 1 2 3; do echo "=== alone $i"; bunx vitest run tests/examples || true; done
+          for i in 1 2 3; do echo "=== all $i"; bunx vitest run || true; done
         env:
           BROWSER_NAME: webkit
