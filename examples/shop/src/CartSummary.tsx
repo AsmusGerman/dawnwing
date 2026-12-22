@@ -1,4 +1,4 @@
-import { component, css, each, inject, when } from 'zyo'
+import { component, css, each, inject, when } from 'dawnwing'
 import { CartContext } from './cart'
 import { formatPrice } from './products'
 

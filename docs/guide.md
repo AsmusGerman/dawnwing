@@ -5,7 +5,7 @@
 A signal is a value that changes. Read it with `get()` and change it with `set()`.
 
 ```ts
-import { computed, signal } from 'zyo'
+import { computed, signal } from 'dawnwing'
 
 const price = signal(10)
 const quantity = signal(2)
@@ -18,7 +18,7 @@ total.get() // 30
 
 Whatever reads a signal inside a `computed`, an `effect` or a tag follows it.
 
-**Set a new value, do not change the old one.** zyo compares values to know if something changed:
+**Set a new value, do not change the old one.** Dawnwing compares values to know if something changed:
 
 ```ts
 tasks.set([...tasks.get(), task]) // works
@@ -34,7 +34,7 @@ A component is a function that runs **once** and returns tags. After that, only 
 updates.
 
 ```tsx
-import { component, signal } from 'zyo'
+import { component, signal } from 'dawnwing'
 
 const Counter = component<{ start: number; onChange?: (count: number) => void }>(({ start, onChange }) => {
   const count = signal(start.get())
@@ -106,7 +106,7 @@ function windowWidth() {
 ```
 
 Call `effect`, `onCleanup`, `onMount`, `inject` and such functions directly in a component. After an
-`await` or in an event handler, zyo no longer knows which component you mean, and tells you so.
+`await` or in an event handler, Dawnwing no longer knows which component you mean, and tells you so.
 
 ## Context
 

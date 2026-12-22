@@ -1,5 +1,5 @@
 {
-  "name": "zyo-example-shop",
+  "name": "dawnwing-example-shop",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,6 +7,6 @@
     "build": "vite build"
   },
   "dependencies": {
-    "zyo": "workspace:*"
+    "dawnwing": "workspace:*"
   }
 }

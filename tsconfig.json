@@ -5,7 +5,7 @@
     "moduleResolution": "bundler",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "preserve",
-    "jsxImportSource": "zyo",
+    "jsxImportSource": "dawnwing",
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
@@ -20,8 +20,8 @@
     "types": ["node"],
     // Here, the package is this repository.
     "paths": {
-      "zyo": ["./src/index.ts"],
-      "zyo/jsx-runtime": ["./src/jsx-runtime.ts"]
+      "dawnwing": ["./src/index.ts"],
+      "dawnwing/jsx-runtime": ["./src/jsx-runtime.ts"]
     }
   },
   "include": ["src", "tests", "examples/*/src", "bench", "*.config.ts"]

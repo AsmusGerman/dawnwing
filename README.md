@@ -1,17 +1,17 @@
 <div align="center">
-  <img src="public/mascot.svg" alt="The zyo dragon" width="140" />
-  <h1>zyo</h1>
+  <img src="public/mascot.svg" alt="The Dawnwing dragon" width="140" />
+  <h1>Dawnwing</h1>
   <p><strong>Describe your states once, place them anywhere.</strong></p>
 </div>
 
-zyo is a small UI library for TypeScript, built on signals. There is no virtual DOM: when a value
+Dawnwing is a small UI library for TypeScript, built on signals. There is no virtual DOM: when a value
 changes, only the parts of the page that read it update.
 
 What makes it different is the **source**. A list can be full or empty. Data can be loading, ready or
 broken. You describe those states once, and place each one wherever your layout needs it:
 
 ```tsx
-import { component, mount, resource } from 'zyo'
+import { component, mount, resource } from 'dawnwing'
 
 interface User {
   id: number
@@ -48,7 +48,7 @@ mount(App, document.body)
 Refreshing cancels the request before it, keeps the old data on screen, and ignores late answers.
 You did not write any of that.
 
-> **Status: in development.** zyo is not on npm yet, and its API can still change.
+> **Status: in development.** Dawnwing is not on npm yet, and its API can still change.
 
 ## Sources
 
@@ -68,7 +68,7 @@ A component is a function that runs once. Its props are signals, so they stay cu
 destructure them.
 
 ```tsx
-import { component, each, signal } from 'zyo'
+import { component, each, signal } from 'dawnwing'
 
 interface Task {
   id: number
@@ -82,7 +82,7 @@ const TaskRow = component<{ task: Task; onRemove: () => void }>(({ task, onRemov
 ))
 
 export const TaskList = component(() => {
-  const tasks = signal<Task[]>([{ id: 1, title: 'Try zyo' }])
+  const tasks = signal<Task[]>([{ id: 1, title: 'Try dawnwing' }])
   const remove = (id: number) => tasks.set(tasks.get().filter((task) => task.id !== id))
 
   const list = each(() => tasks.get(), (task) => task.id)
@@ -103,7 +103,7 @@ Logic without UI is a plain function. It cleans up after itself, together with t
 uses it.
 
 ```ts
-import { onCleanup, signal, type ReadonlySignal } from 'zyo'
+import { onCleanup, signal, type ReadonlySignal } from 'dawnwing'
 
 export function secondsSinceStart(): ReadonlySignal<number> {
   const seconds = signal(0)
@@ -127,18 +127,18 @@ defineElement('task-list', TaskList)
 <task-list></task-list>
 ```
 
-With `css`, its styles apply to that component only. See [Use zyo in any page](docs/elements.md).
+With `css`, its styles apply to that component only. See [Use Dawnwing in any page](docs/elements.md).
 
 ## Setup
 
-zyo compiles JSX with a Vite plugin:
+Dawnwing compiles JSX with a Vite plugin:
 
 ```ts
 // vite.config.ts
 import { defineConfig } from 'vite'
-import { zyo } from 'zyo/vite'
+import { dawnwing } from 'dawnwing/vite'
 
-export default defineConfig({ plugins: [zyo()] })
+export default defineConfig({ plugins: [dawnwing()] })
 ```
 
 And in `tsconfig.json`, under `compilerOptions`:
@@ -146,7 +146,7 @@ And in `tsconfig.json`, under `compilerOptions`:
 ```json
 {
   "jsx": "preserve",
-  "jsxImportSource": "zyo"
+  "jsxImportSource": "dawnwing"
 }
 ```
 
@@ -155,7 +155,7 @@ And in `tsconfig.json`, under `compilerOptions`:
 - [x] Signals, scopes, effects and context
 - [x] Components, typed JSX and `view`
 - [x] Sources
-- [x] Custom elements and scoped styles, to use zyo inside any page
+- [x] Custom elements and scoped styles, to use Dawnwing inside any page
 - [x] An example app, a guide, and speed and size checks in CI
 - [ ] A first release on npm
 - [ ] A router
@@ -164,12 +164,12 @@ And in `tsconfig.json`, under `compilerOptions`:
 
 - [Guide](docs/guide.md): signals, components, cleanup and context
 - [Guide to sources](docs/sources.md)
-- [Use zyo in any page](docs/elements.md)
+- [Use Dawnwing in any page](docs/elements.md)
 - [The shop example](examples/shop): search, a cart and a checkout
-- [Design](docs/design.md): the ideas behind zyo, and why it is the way it is
+- [Design](docs/design.md): the ideas behind Dawnwing, and why it is the way it is
 - [Contributing](CONTRIBUTING.md)
 
-zyo is the new version of [xzo](https://github.com/AsmusGerman/xzo), rebuilt from the ground up with
+Dawnwing is the new version of [xzo](https://github.com/AsmusGerman/xzo), rebuilt from the ground up with
 the same goal: UI that stays close to the browser. Its history is part of this repository.
 
 [MIT](LICENSE)

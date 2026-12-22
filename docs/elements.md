@@ -1,11 +1,11 @@
-# Use zyo in any page
+# Use Dawnwing in any page
 
 `defineElement` turns a component into an HTML element. It then works in a page from Laravel,
 Rails or WordPress, or inside React or Vue.
 
 ```tsx
 // quantity-picker.tsx
-import { component, css, defineElement, signal, type Renderable } from 'zyo'
+import { component, css, defineElement, signal, type Renderable } from 'dawnwing'
 
 const styles = css`
   :scope { display: inline-block; padding: 1rem; border: 1px solid #ccc }
@@ -54,10 +54,10 @@ To get one file to include, build it as a library:
 ```ts
 // vite.config.ts
 import { defineConfig } from 'vite'
-import { zyo } from 'zyo/vite'
+import { dawnwing } from 'dawnwing/vite'
 
 export default defineConfig({
-  plugins: [zyo()],
+  plugins: [dawnwing()],
   build: {
     lib: { entry: 'quantity-picker.tsx', formats: ['iife'], name: 'widget', fileName: () => 'widget.js' },
   },
@@ -110,7 +110,7 @@ Each element is its own small app, so context does not travel from one to the ne
 
 ```ts
 // cart.ts
-import { signal } from 'zyo'
+import { signal } from 'dawnwing'
 
 export const cart = signal<string[]>([])
 ```

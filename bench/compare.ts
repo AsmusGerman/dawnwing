@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium, type Browser } from 'playwright'
 import { build, preview, type PreviewServer } from 'vite'
-import { zyo } from '../src/compiler/vite.ts'
+import { dawnwing } from '../src/compiler/vite.ts'
 
 const MAX_SLOWDOWN = 1.2
 /** Below this, a difference is noise that nobody can notice. In milliseconds. */
@@ -30,18 +30,18 @@ type Samples = Map<string, number[]>
 
 const { values: options } = parseArgs({ options: { base: { type: 'string' } } })
 const here = resolve(import.meta.dirname, '..')
-const output = await mkdtemp(join(tmpdir(), 'zyo-bench-'))
+const output = await mkdtemp(join(tmpdir(), 'dawnwing-bench-'))
 
 async function serve(name: string, library: string): Promise<PreviewServer> {
   const outDir = join(output, name)
   const alias = [
-    { find: 'zyo/runtime', replacement: join(library, 'src/render/runtime.ts') },
-    { find: 'zyo', replacement: join(library, 'src/index.ts') },
+    { find: 'dawnwing/runtime', replacement: join(library, 'src/render/runtime.ts') },
+    { find: 'dawnwing', replacement: join(library, 'src/index.ts') },
   ]
   const shared = { configFile: false, root: join(here, 'bench'), logLevel: 'error' } as const
   await build({
     ...shared,
-    plugins: [zyo()],
+    plugins: [dawnwing()],
     resolve: { alias },
     build: { outDir, emptyOutDir: true, rollupOptions: { input: join(here, 'bench/index.html') } },
   })

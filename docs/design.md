@@ -61,7 +61,7 @@ element. TypeScript rejects a signal there.
 `effect` and `inject` find the current scope themselves, so reusable logic is a plain function.
 They only work while setup runs synchronously.
 
-**Elements have no shadow DOM.** zyo elements should look at home in the page they are added to, so
+**Elements have no shadow DOM.** Dawnwing elements should look at home in the page they are added to, so
 the page's styles reach in. `css` keeps our own styles from leaking out, with the browser's `@scope`
 instead of a CSS library.
 

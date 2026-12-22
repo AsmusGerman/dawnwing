@@ -1,7 +1,7 @@
 import { onTestFinished } from 'vitest'
 import { mount, type Component } from '../src'
 
-/** Collects errors that zyo reports to the page, and stops them from failing the test run. */
+/** Collects errors that Dawnwing reports to the page, and stops them from failing the test run. */
 export function captureReportedErrors(): string[] {
   const messages: string[] = []
   const onError = (event: ErrorEvent) => {

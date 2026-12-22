@@ -109,7 +109,7 @@ export class Computed<T> extends Readable<T> implements GraphNode {
   }
 
   get(): T {
-    if (this.flags & RUNNING) throw new Error('[zyo] A computed signal cannot read itself.')
+    if (this.flags & RUNNING) throw new Error('[dawnwing] A computed signal cannot read itself.')
     if (this.isOutOfDate() && this.refresh() && this.subs) shallowPropagate(this.subs)
     if (activeReader) link(this, activeReader, readCycle)
     if (this.failed) throw this.error

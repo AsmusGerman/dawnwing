@@ -46,7 +46,7 @@ export function flush(): void {
       if (round === MAX_ROUNDS) {
         pending = []
         afterwards = []
-        throw new Error('[zyo] Updates never settle: an effect keeps changing a signal it depends on.')
+        throw new Error('[dawnwing] Updates never settle: an effect keeps changing a signal it depends on.')
       }
       if (pending.length > 0) runRound()
       else runAfterwards()

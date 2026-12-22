@@ -27,7 +27,7 @@ export function inject<T>(context: Context<T>): T {
     if (scope.provided?.has(context)) return scope.provided.get(context) as T
   }
   throw new Error(
-    `[zyo] Nothing provides the context "${context.name}". ` +
+    `[dawnwing] Nothing provides the context "${context.name}". ` +
       'Call provide() with it in this component or in one that contains it.',
   )
 }

@@ -1,4 +1,4 @@
-import { component, flush, mount, signal, view, type ReadonlySignal } from 'zyo'
+import { component, flush, mount, signal, view, type ReadonlySignal } from 'dawnwing'
 
 /** The page that the benchmark drives: a table of rows, once as plain tags and once as components. */
 

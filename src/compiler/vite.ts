@@ -6,9 +6,9 @@ import { liveContent } from './live-content.ts'
 const JSX_FILE = /\.[jt]sx$/
 
 /** Compiles JSX to direct DOM operations. Add it to `plugins` in your Vite config. */
-export function zyo(): Plugin {
+export function dawnwing(): Plugin {
   return {
-    name: 'zyo',
+    name: 'dawnwing',
     enforce: 'pre',
 
     async transform(code, id) {
@@ -26,7 +26,7 @@ export function zyo(): Plugin {
           [
             jsxCompiler,
             {
-              moduleName: 'zyo/runtime',
+              moduleName: 'dawnwing/runtime',
               generate: 'dom',
               delegateEvents: false,
               contextToCustomElements: false,

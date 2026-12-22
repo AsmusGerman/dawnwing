@@ -101,7 +101,7 @@ export function leaveScope(outer: Scope | undefined): void {
 export function requireScope(caller: string): Scope {
   if (!currentScope) {
     throw new Error(
-      `[zyo] ${caller} was called outside of setup. Call it directly in a component or in ` +
+      `[dawnwing] ${caller} was called outside of setup. Call it directly in a component or in ` +
         'createScope, not after an await or inside an event handler.',
     )
   }

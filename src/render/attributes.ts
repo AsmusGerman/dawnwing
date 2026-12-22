@@ -8,7 +8,7 @@ function isAbsent(value: unknown): value is null | undefined | false {
 
 function toText(name: string, value: unknown): string {
   if (isSignal(value)) {
-    throw new Error(`[zyo] The attribute "${name}" was given a signal. Read it: ${name}={value.get()}.`)
+    throw new Error(`[dawnwing] The attribute "${name}" was given a signal. Read it: ${name}={value.get()}.`)
   }
   return String(value)
 }

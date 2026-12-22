@@ -35,7 +35,7 @@ A source is a function that returns an object with views. `view` takes the items
 empty array shows nothing, one item shows its content once.
 
 ```tsx
-import { onCleanup, signal, view } from 'zyo'
+import { onCleanup, signal, view } from 'dawnwing'
 
 export function connection() {
   const isOnline = signal(navigator.onLine)

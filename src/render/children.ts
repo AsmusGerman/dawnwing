@@ -1,6 +1,6 @@
 import { untracked } from '../signals/signals'
 
-const isLazy = Symbol('zyo.lazyChildren')
+const isLazy = Symbol('dawnwing.lazyChildren')
 
 type AnyFunction = (...args: unknown[]) => unknown
 

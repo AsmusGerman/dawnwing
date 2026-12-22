@@ -1,5 +1,5 @@
 {
-  "name": "zyo",
+  "name": "dawnwing",
   "version": "0.0.0",
   "private": true,
   "description": "A small UI library built on signals. Describe your states once, place them anywhere. No virtual DOM.",
@@ -65,7 +65,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/AsmusGerman/zyo.git"
+    "url": "git+https://github.com/AsmusGerman/dawnwing.git"
   },
   "keywords": [
     "signals",

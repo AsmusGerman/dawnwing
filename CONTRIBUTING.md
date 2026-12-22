@@ -16,7 +16,7 @@ Other commands:
 | Command | What it does |
 |---|---|
 | `bun run example` | Opens the shop in `examples/shop`, with the library built from here |
-| `bun run bench` | Measures speed. Add `--base <folder>` to compare with another copy of zyo |
+| `bun run bench` | Measures speed. Add `--base <folder>` to compare with another copy of Dawnwing |
 | `bun run check:package` | Installs the packed library in an empty project, and checks its size |
 
 CI runs all of these. A pull request fails if it makes the library more than 20% slower than `main`,
@@ -28,7 +28,7 @@ measured side by side on the same machine.
 - **Fast paths may be less pretty,** but say so in a comment and keep them in one place.
 - **Every bug fix comes with a test** that fails without it.
 - **Keep the core small.** See the rule in [docs/design.md](docs/design.md).
-- **Error messages** start with `[zyo]`, say what happened, and say how to fix it.
+- **Error messages** start with `[dawnwing]`, say what happened, and say how to fix it.
 
 ## Pull requests
 

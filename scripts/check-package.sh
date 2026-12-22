@@ -3,7 +3,7 @@
 # This catches what tests on the source cannot: missing files, wrong exports, broken types.
 set -euo pipefail
 
-# Everything zyo has, compressed. Raise it only on purpose.
+# Everything Dawnwing has, compressed. Raise it only on purpose.
 max_bytes=8500
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -13,11 +13,11 @@ trap 'rm -rf "$project"' EXIT
 cd "$root"
 bun run build
 bunx publint --strict
-bun pm pack --filename "$project/zyo.tgz" > /dev/null
+bun pm pack --filename "$project/dawnwing.tgz" > /dev/null
 
 cd "$project"
 cat > package.json <<'JSON'
-{ "name": "try-zyo", "private": true, "type": "module" }
+{ "name": "try-dawnwing", "private": true, "type": "module" }
 JSON
 cat > tsconfig.json <<'JSON'
 {
@@ -29,7 +29,7 @@ cat > tsconfig.json <<'JSON'
     "strict": true,
     "noEmit": true,
     "jsx": "preserve",
-    "jsxImportSource": "zyo",
+    "jsxImportSource": "dawnwing",
     "types": []
   },
   "include": ["main.tsx"]
@@ -37,12 +37,12 @@ cat > tsconfig.json <<'JSON'
 JSON
 cat > vite.config.ts <<'TS'
 import { defineConfig } from 'vite'
-import { zyo } from 'zyo/vite'
+import { dawnwing } from 'dawnwing/vite'
 
-export default defineConfig({ plugins: [zyo()] })
+export default defineConfig({ plugins: [dawnwing()] })
 TS
 cat > main.tsx <<'TSX'
-import { component, css, defineElement, each, mount, signal } from 'zyo'
+import { component, css, defineElement, each, mount, signal } from 'dawnwing'
 
 const styles = css`
   p { color: teal }
@@ -53,19 +53,19 @@ const Hello = component<{ name?: string }>(({ name }) => {
 })
 const count = signal(0)
 
-defineElement('hello-zyo', Hello, { props: { name: String } })
+defineElement('hello-dawnwing', Hello, { props: { name: String } })
 mount(() => <button onClick={() => count.set(count.get() + 1)}>{count.get()}</button>, document.body)
 TSX
 echo '<!DOCTYPE html><body><script type="module" src="./main.tsx"></script></body>' > index.html
 
 # The library's types are checked too: skipLibCheck is off.
-bun add ./zyo.tgz > /dev/null
+bun add ./dawnwing.tgz > /dev/null
 bun add -d vite@8 typescript@6 > /dev/null
 bunx tsc
 bunx vite build --logLevel warn
 
 # The size of the whole library, with nothing left out.
-echo "export * from 'zyo'; export * as runtime from 'zyo/runtime'" > everything.ts
+echo "export * from 'dawnwing'; export * as runtime from 'dawnwing/runtime'" > everything.ts
 bunx esbuild@0.25 everything.ts --bundle --minify --format=esm --outfile=everything.js --log-level=error
 bytes=$(gzip -9c everything.js | wc -c)
 echo "Size of the whole library: $bytes bytes compressed (limit: $max_bytes)."

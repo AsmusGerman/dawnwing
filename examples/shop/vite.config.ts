@@ -1,4 +1,4 @@
 import { defineConfig } from 'vite'
-import { zyo } from 'zyo/vite'
+import { dawnwing } from 'dawnwing/vite'
 
-export default defineConfig({ plugins: [zyo()] })
+export default defineConfig({ plugins: [dawnwing()] })
