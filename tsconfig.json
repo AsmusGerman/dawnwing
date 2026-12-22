@@ -13,10 +13,16 @@
     "noFallthroughCasesInSwitch": true,
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
+    "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": ["node"],
+    // Here, the package is this repository.
+    "paths": {
+      "zyo": ["./src/index.ts"],
+      "zyo/jsx-runtime": ["./src/jsx-runtime.ts"]
+    }
   },
-  "include": ["src", "tests", "vitest.config.ts"]
+  "include": ["src", "tests", "examples/*/src", "bench", "*.config.ts"]
 }

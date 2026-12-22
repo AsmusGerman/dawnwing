@@ -1,0 +1,104 @@
+import { component, flush, mount, signal, view, type ReadonlySignal } from 'zyo'
+
+/** The page that the benchmark drives: a table of rows, once as plain tags and once as components. */
+
+interface Row {
+  id: number
+  label: string
+}
+
+const rows = signal<Row[]>([])
+const selected = signal(0)
+const useComponents = location.hash === '#components'
+
+const TableRow = component<{ row: Row; isSelected: boolean }>(({ row, isSelected }) => (
+  <tr class={isSelected.get() ? 'selected' : null}>
+    <td>{row.get().id}</td>
+    <td>
+      <a onClick={() => selected.set(row.get().id)}>{row.get().label}</a>
+    </td>
+  </tr>
+))
+
+const plainRow = (row: ReadonlySignal<Row>) => (
+  <tr class={selected.get() === row.get().id ? 'selected' : null}>
+    <td>{row.get().id}</td>
+    <td>
+      <a onClick={() => selected.set(row.get().id)}>{row.get().label}</a>
+    </td>
+  </tr>
+)
+
+const Table = component(() => {
+  const Rows = view(() => rows.get(), (row) => row.id)
+  return (
+    <table>
+      <tbody>
+        <Rows>
+          {useComponents
+            ? (row) => <TableRow row={row} isSelected={selected.get() === row.get().id} />
+            : plainRow}
+        </Rows>
+      </tbody>
+    </table>
+  )
+})
+mount(Table, document.body)
+
+let nextId = 1
+const create = (length: number): Row[] => Array.from({ length }, () => ({ id: nextId, label: `row ${nextId++}` }))
+
+function update(change: (rows: Row[]) => Row[]): void {
+  rows.set(change(rows.get()))
+  flush()
+}
+
+/** Each step starts from 1,000 rows. `undo` is not measured. */
+const steps: Record<string, { run(): void; undo?(): void; times: number }> = {
+  'create 1,000': { run: () => update(() => create(1000)), undo: () => update(() => []), times: 9 },
+  'replace 1,000': { run: () => update(() => create(1000)), times: 9 },
+  'append 1,000': { run: () => update((all) => [...all, ...create(1000)]), undo: () => update((all) => all.slice(0, 1000)), times: 9 },
+  'update every 10th': {
+    run: () => update((all) => all.map((row, i) => (i % 10 ? row : { ...row, label: `${row.label}!` }))),
+    times: 15,
+  },
+  select: {
+    run: () => {
+      selected.set(rows.get()[nextId++ % 1000]!.id)
+      flush()
+    },
+    times: 30,
+  },
+  'swap two': {
+    run: () => update((all) => all.map((row, i) => (i === 1 ? all[998]! : i === 998 ? all[1]! : row))),
+    times: 30,
+  },
+  'remove one': {
+    run: () => update((all) => all.toSpliced(4, 1)),
+    undo: () => update((all) => [...all, ...create(1)]),
+    times: 30,
+  },
+  'clear 1,000': { run: () => update(() => []), undo: () => update(() => create(1000)), times: 9 },
+}
+
+/** The usual time of one operation, for each step. A median, so that garbage collection does not count. */
+function measure(): Record<string, number> {
+  const results: Record<string, number> = {}
+  for (const [name, { run, undo, times }] of Object.entries(steps)) {
+    update(() => create(1000))
+    if (name.startsWith('create')) update(() => [])
+    const durations: number[] = []
+    for (let i = 0; i < times; i++) {
+      const start = performance.now()
+      run()
+      durations.push(performance.now() - start)
+      undo?.()
+    }
+    results[name] = durations.sort((a, b) => a - b)[Math.floor(times / 2)]!
+  }
+  update(() => [])
+  return results
+}
+
+for (let i = 0; i < 3; i++) measure()
+Object.assign(window, { measure })
