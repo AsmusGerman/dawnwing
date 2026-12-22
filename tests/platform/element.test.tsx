@@ -90,7 +90,7 @@ describe('props', () => {
     const tag = newTag()
     defineElement(tag, Counter, { props: counterProps })
     createHost().innerHTML = `<${tag} tags="oops"></${tag}>`
-    expect(errors).toEqual([`[zyo] <${tag}> cannot read its attribute tags="oops".`])
+    expect(errors).toEqual([`[dawnwing] <${tag}> cannot read its attribute tags="oops".`])
   })
 })
 
@@ -154,7 +154,7 @@ describe('life in the page', () => {
     expect(log.filter((entry) => entry === 'setup').length).toBe(2)
   })
 
-  test('works inside zyo components, also as a row that moves', async () => {
+  test('works inside dawnwing components, also as a row that moves', async () => {
     let setups = 0
     const Label = component<{ tags?: string[]; onPick: (text: string) => void }>(({ tags, onPick }) => {
       setups++

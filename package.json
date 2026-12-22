@@ -1,5 +1,5 @@
 {
-  "name": "zyo",
+  "name": "dawnwing",
   "version": "0.0.0",
   "private": true,
   "description": "A small UI library built on signals. Describe your states once, place them anywhere. No virtual DOM.",
@@ -7,16 +7,33 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./jsx-runtime": "./src/jsx-runtime.ts",
-    "./runtime": "./src/render/runtime.ts",
-    "./vite": "./src/compiler/vite.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./jsx-runtime": {
+      "types": "./dist/jsx-runtime.d.ts",
+      "default": "./dist/jsx-runtime.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime.d.ts",
+      "default": "./dist/runtime.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./package.json": "./package.json"
   },
   "scripts": {
+    "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "bun run typecheck && bun run test"
+    "check": "bun run typecheck && bun run test",
+    "check:package": "scripts/check-package.sh",
+    "example": "bun run build && cd examples/shop && bun run dev",
+    "bench": "bun bench/compare.ts"
   },
   "dependencies": {
     "@babel/core": "^7",
@@ -28,6 +45,8 @@
     "@types/node": "^26.6.12",
     "@vitest/browser-playwright": "^5.1.2",
     "playwright": "1.63.0",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.11",
     "typescript": "^6",
     "vite": "^8",
     "vitest": "^5.1.2"
@@ -39,5 +58,24 @@
     "vite": {
       "optional": true
     }
-  }
+  },
+  "files": [
+    "dist",
+    "docs"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AsmusGerman/dawnwing.git"
+  },
+  "keywords": [
+    "signals",
+    "ui",
+    "jsx",
+    "reactive",
+    "custom-elements",
+    "typescript"
+  ],
+  "workspaces": [
+    "examples/*"
+  ]
 }

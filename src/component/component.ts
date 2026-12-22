@@ -55,7 +55,7 @@ export function component<P extends object = {}>(setup: (props: Props<P>) => Ren
 export function onMount(callback: () => void): void {
   let scope: Scope | undefined = requireScope('onMount()')
   while (scope && !(scope instanceof ComponentScope)) scope = scope.parent
-  if (!scope) throw new Error('[zyo] onMount() only works inside a component.')
+  if (!scope) throw new Error('[dawnwing] onMount() only works inside a component.')
 
   if (scope.isReady) scope.callWhenMounted(callback)
   else (scope.onMount ??= []).push(callback)

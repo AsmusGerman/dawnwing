@@ -113,7 +113,7 @@ class Rows<T> extends Effect {
     const keys = items.map(this.key)
     if (new Set(keys).size !== keys.length) {
       const repeated = keys.find((key, index) => keys.indexOf(key) !== index)
-      throw new Error(`[zyo] Two items have the key ${String(repeated)}. Keys must be unique within a list.`)
+      throw new Error(`[dawnwing] Two items have the key ${String(repeated)}. Keys must be unique within a list.`)
     }
     return keys
   }

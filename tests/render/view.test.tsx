@@ -115,7 +115,7 @@ describe('view', () => {
     })
     items.set(letters('aa'))
     flush()
-    expect(errors).toEqual(['[zyo] Two items have the key 97. Keys must be unique within a list.'])
+    expect(errors).toEqual(['[dawnwing] Two items have the key 97. Keys must be unique within a list.'])
     expect(text()).toBe('a')
   })
 

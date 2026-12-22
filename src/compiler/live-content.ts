@@ -14,7 +14,7 @@ import { types as t, type NodePath, type PluginObj } from '@babel/core'
  */
 export function liveContent(): PluginObj {
   return {
-    name: 'zyo-live-content',
+    name: 'dawnwing-live-content',
     visitor: {
       Program: {
         enter(program) {

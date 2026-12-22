@@ -1,7 +1,7 @@
 import { playwright } from '@vitest/browser-playwright'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
-import { zyo } from './src/compiler/vite.ts'
+import { dawnwing } from './src/compiler/vite.ts'
 
 type BrowserName = 'chromium' | 'firefox' | 'webkit'
 
@@ -11,12 +11,12 @@ const browser = (process.env.BROWSER_NAME ?? 'chromium') as BrowserName
 const source = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig({
-  plugins: [zyo()],
+  plugins: [dawnwing()],
   resolve: {
     // Compiled JSX imports the package by name; here that is this repository.
     alias: [
-      { find: 'zyo/runtime', replacement: source('./src/render/runtime.ts') },
-      { find: 'zyo', replacement: source('./src/index.ts') },
+      { find: 'dawnwing/runtime', replacement: source('./src/render/runtime.ts') },
+      { find: 'dawnwing', replacement: source('./src/index.ts') },
     ],
   },
   test: {

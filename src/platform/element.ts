@@ -64,7 +64,7 @@ export function defineElement<P extends object>(
   const props = readOptions((options?.props ?? {}) as Record<string, Convert<unknown> | PropWithDefault<unknown>>)
   const byAttribute = new Map(props.map((prop) => [prop.attribute, prop]))
 
-  class ZyoElement extends HTMLElement {
+  class DawnwingElement extends HTMLElement {
     static observedAttributes = [...byAttribute.keys()]
 
     readonly #values = new Map(props.map((prop) => [prop.name, new State(prop.default)]))
@@ -148,20 +148,20 @@ export function defineElement<P extends object>(
   }
 
   for (const { name } of props) {
-    Object.defineProperty(ZyoElement.prototype, name, {
+    Object.defineProperty(DawnwingElement.prototype, name, {
       configurable: true,
       enumerable: true,
-      get(this: ZyoElement) {
+      get(this: DawnwingElement) {
         return this.getProp(name)
       },
-      set(this: ZyoElement, value: unknown) {
+      set(this: DawnwingElement, value: unknown) {
         this.setProp(name, value)
       },
     })
   }
 
-  customElements.define(tag, ZyoElement)
-  return ZyoElement as unknown as ElementClass<P>
+  customElements.define(tag, DawnwingElement)
+  return DawnwingElement as unknown as ElementClass<P>
 }
 
 function readOptions(options: Record<string, Convert<unknown> | PropWithDefault<unknown>>): PropDefinition[] {
@@ -184,7 +184,7 @@ function valueOf(prop: PropDefinition, text: string | null, tag: string): unknow
   try {
     return prop.convert(text)
   } catch (error) {
-    throw new Error(`[zyo] <${tag}> cannot read its attribute ${prop.attribute}="${text}".`, { cause: error })
+    throw new Error(`[dawnwing] <${tag}> cannot read its attribute ${prop.attribute}="${text}".`, { cause: error })
   }
 }
 

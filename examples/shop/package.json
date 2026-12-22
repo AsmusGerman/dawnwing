@@ -1,0 +1,12 @@
+{
+  "name": "dawnwing-example-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "dawnwing": "workspace:*"
+  }
+}
