@@ -7,6 +7,7 @@ export interface Job {
 const MAX_ROUNDS = 1000
 
 let pending: Job[] = []
+let afterwards: (() => void)[] = []
 let inOrder = true
 let scheduled = false
 let flushing = false
@@ -16,11 +17,19 @@ export function enqueue(job: Job): void {
   const last = pending[pending.length - 1]
   if (last && last.id > job.id) inOrder = false
   pending.push(job)
+  schedule()
+}
 
-  if (!scheduled && !flushing) {
-    scheduled = true
-    queueMicrotask(flush)
-  }
+/** Runs `callback` once, when all pending updates have been applied. */
+export function afterUpdates(callback: () => void): void {
+  afterwards.push(callback)
+  schedule()
+}
+
+function schedule(): void {
+  if (scheduled || flushing) return
+  scheduled = true
+  queueMicrotask(flush)
 }
 
 /**
@@ -33,12 +42,14 @@ export function flush(): void {
   flushing = true
 
   try {
-    for (let round = 0; pending.length > 0; round++) {
+    for (let round = 0; pending.length > 0 || afterwards.length > 0; round++) {
       if (round === MAX_ROUNDS) {
         pending = []
+        afterwards = []
         throw new Error('[zyo] Updates never settle: an effect keeps changing a signal it depends on.')
       }
-      runRound()
+      if (pending.length > 0) runRound()
+      else runAfterwards()
     }
   } finally {
     flushing = false
@@ -54,12 +65,20 @@ function runRound(): void {
   if (!inOrder) jobs.sort((a, b) => a.id - b.id)
   inOrder = true
 
-  for (const job of jobs) {
-    try {
-      job.update()
-    } catch (error) {
-      // One broken effect must not stop the others.
-      reportError(error)
-    }
+  for (const job of jobs) attempt(() => job.update())
+}
+
+function runAfterwards(): void {
+  const callbacks = afterwards
+  afterwards = []
+  for (const callback of callbacks) attempt(callback)
+}
+
+/** One broken effect must not stop the others. */
+function attempt(fn: () => void): void {
+  try {
+    fn()
+  } catch (error) {
+    reportError(error)
   }
 }

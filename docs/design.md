@@ -51,12 +51,28 @@ page needs it.
 **Props are read-only signals.** They stay reactive when destructured. `children` and event
 props such as `onAdd` (`on` plus a capital letter) are passed as they are.
 
+**Children are created where they are shown.** `<Card>{…}</Card>` passes a recipe, not finished
+DOM, so children stay reactive and see the context that `Card` provides.
+
+**Element attributes take values, props take values or signals.** Write `title={name.get()}` on an
+element. TypeScript rejects a signal there.
+
 **Setup functions are imported, not methods on a context object.** `onMount`, `onCleanup`,
 `effect` and `inject` find the current scope themselves, so reusable logic is a plain function.
 They only work while setup runs synchronously.
 
 **No event delegation.** We measured it and any gain was within the noise. Without it,
 `event.currentTarget` is always the element you expect.
+
+## Known limits of the JSX compiler
+
+We use `babel-plugin-jsx-dom-expressions`, behind our own Vite plugin so that it can be replaced.
+`src/compiler/live-content.ts` adds one thing: what a function between tags returns stays current, so
+`{(task) => (task.get().done ? <Done /> : <Open />)}` does what it says. This holds for `return`
+statements too, but not for an early `if (…) return`, because the rest of the function runs once.
+
+A fragment cannot be written directly inside a tag (put it in braces), and `style` objects use CSS
+names (`font-size`).
 
 ## Not in scope for now
 

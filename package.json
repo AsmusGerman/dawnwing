@@ -7,7 +7,10 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./jsx-runtime": "./src/jsx-runtime.ts",
+    "./runtime": "./src/render/runtime.ts",
+    "./vite": "./src/compiler/vite.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -16,13 +19,25 @@
     "check": "bun run typecheck && bun run test"
   },
   "dependencies": {
-    "alien-signals": "^3.2.1"
+    "@babel/core": "^7",
+    "alien-signals": "^3.2.1",
+    "babel-plugin-jsx-dom-expressions": "^0.40.14"
   },
   "devDependencies": {
+    "@types/babel__core": "^7.20.5",
+    "@types/node": "^26.6.12",
     "@vitest/browser-playwright": "^5.1.2",
     "playwright": "1.63.0",
     "typescript": "^6",
     "vite": "^8",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "vite": ">=8"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
   }
 }
