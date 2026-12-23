@@ -40,3 +40,29 @@ flowchart LR
 Arrows point from a source to its reader. Only active links in the current library copy are visible.
 The helper follows local computed dependencies, treats relays as leaves and never includes values.
 Keep the returned string for comparison. Node IDs are local to each snapshot.
+
+## Inspect execution history in the browser
+
+Use a separate host outside the rendered subtree and one explorer per effect.
+
+```ts
+import { createScope, computed, signal } from 'dawnwing'
+import { createTraceExplorer, traceEffect } from 'dawnwing/debug'
+
+const price = signal(10)
+const tax = computed(() => price.get() * 0.2)
+const names = new Map<object, string>([[price, 'Price'], [tax, 'Tax']])
+const host = document.createElement('aside')
+document.body.append(host)
+const explorer = createTraceExplorer(host, names)
+const stop = createScope(() => traceEffect(() => tax.get(), explorer.report))
+price.set(20)
+
+// When finished, call stop(), explorer.dispose() and host.remove().
+```
+
+Select an event to pause following new executions. Click a left arrow to inspect an input or a right
+arrow to return to a reader. Follow latest resumes live updates. Clear empties the history.
+The panel retains at most 100 events. Each execution stores labels and links without signal values
+or node references. A caller-supplied names map retains its own keys. Use the explorer in development
+and disable it when benchmarking because capturing the graph takes time.
