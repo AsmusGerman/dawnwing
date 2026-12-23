@@ -1,0 +1,22 @@
+name: I got stuck, or miss something
+description: The most useful thing you can tell us during the alpha.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What did you want to make?
+      description: The goal, not only the function you miss. There may already be a way.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What did you try, and where did it stop?
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: How would you like it to work?
+      description: A few lines of code say the most. It is fine to leave this empty.
+      render: tsx

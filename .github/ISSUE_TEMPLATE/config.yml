@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question
+    url: https://github.com/AsmusGerman/dawnwing/discussions
+    about: How to do something, or whether Dawnwing fits what you want to make.
+  - name: A security problem
+    url: https://github.com/AsmusGerman/dawnwing/security/advisories/new
+    about: Only the maintainers can see it.

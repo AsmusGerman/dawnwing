@@ -33,7 +33,7 @@ unwatched callback whenever updating the dependency. Type checking alone cannot 
 
 ## Evidence and decision procedure
 
-The merged comparison at [PR 37](https://github.com/AsmusGerman/zyo/pull/37) measured synchronous
+The merged comparison at [PR 37](https://github.com/AsmusGerman/dawnwing/pull/37) measured synchronous
 writes in Node with browser exports. One run gave Dawnwing 5.080 µs for a 100-node chain and
 6.798 µs for fan-out, compared with 4.613 and 6.145 µs for Preact Signals Core.
 The comparison includes adapters, scheduling and output checks. It does not isolate `link` or
