@@ -4,6 +4,7 @@ import type { Plugin } from 'vite'
 import { examine } from '../doctor/examine.ts'
 import { describe } from '../doctor/report.ts'
 import { liveContent } from './live-content.ts'
+import { scopedStyles } from './scoped-styles.ts'
 
 const JSX_FILE = /\.[jt]sx$/
 const CODE_FILE = /\.[jt]sx?$/
@@ -13,8 +14,12 @@ export interface DawnwingOptions {
   doctor?: boolean
 }
 
-/** Compiles JSX to direct DOM operations. Add it to `plugins` in your Vite config. */
-export function dawnwing({ doctor = true }: DawnwingOptions = {}): Plugin {
+/** Compiles JSX to direct DOM operations, and scopes styles. Add it to `plugins` in your Vite config. */
+export function dawnwing(options: DawnwingOptions = {}): Plugin[] {
+  return [compiler(options), scopedStyles()]
+}
+
+function compiler({ doctor = true }: DawnwingOptions): Plugin {
   let isDeveloping = false
 
   return {

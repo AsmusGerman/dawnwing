@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { examine } from '../../src/doctor/examine'
 
-const IMPORTS = `import { boundary, component, computed, each, effect, inject, onCleanup, onMount, provide, resource, signal, untracked, view, when } from 'dawnwing'
+const IMPORTS = `import { boundary, component, computed, css, each, effect, inject, onCleanup, onMount, provide, resource, signal, untracked, view, when } from 'dawnwing'
 import { defineRoutes, router } from 'dawnwing/router'
 import { form } from 'dawnwing/form'
 `
@@ -175,6 +175,20 @@ const cases: Record<string, Cases> = {
       'does not depend on a signal': inComponent('const n = signal(0)\neffect(() => n.set(Date.now()))'),
       'given to someone else': inComponent('const n = signal(0)\neffect(() => n.set(user.get().length))\nshare(n)'),
       'not a signal made here': inComponent('effect(() => title.set(user.get().name))'),
+    },
+  },
+
+  'repeated-styles': {
+    sick: {
+      'in a component': inComponent('const styles = css`p { color: red }`', '<p class={styles} />'),
+      'with a value that changes': inComponent('const styles = css`p { width: ${Math.random()}px }`', '<p class={styles} />'),
+      'in a function of the component': inComponent('const styles = () => css`p { color: red }`', '<p class={styles()} />'),
+      'for each row': inComponent('const list = each(() => tasks.get())', '<list.items>{(task) => <p class={css`b { color: red }`} />}</list.items>'),
+    },
+    healthy: {
+      'at the top of the file': `const styles = css\`p { color: red }\`\n${inComponent('', '<p class={styles} />')}`,
+      'made by a function that the file calls': 'const buttonIn = (color) => css`button { color: ${color} }`\nconst red = buttonIn("red")',
+      'another css': `import { css as other } from 'somewhere'\n${inComponent('const styles = other`p { color: red }`', '<p class={styles} />')}`,
     },
   },
 

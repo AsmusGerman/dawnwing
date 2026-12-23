@@ -93,16 +93,8 @@ content is put back. If it is only moved, it keeps running.
 
 ## Styles
 
-`css` returns a class name for the root of a component. The styles reach everything inside, up to
-the next element that has its own.
-
-- They never leak out to the page.
-- The page's styles still reach **in**, because there is no shadow DOM. That way your component
-  picks up the page's fonts and colors. Set what you need to be fixed.
-- For values that change, use a custom property: `style={{ '--size': size.get() }}`, and
-  `var(--size)` in the styles.
-
-They use the browser's own `@scope`, which needs Chrome 118, Safari 17.4 or Firefox 146, or later.
+`css` keeps the styles of your element away from the page, and stays in your one file of JavaScript. The
+page's fonts and colors still reach in. See [Styles](styles.md).
 
 ## Share state between elements
 

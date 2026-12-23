@@ -49,10 +49,14 @@
       "types": "./dist/vite.d.ts",
       "default": "./dist/vite.js"
     },
+    "./client": {
+      "types": "./client.d.ts"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "client.d.ts",
     "docs",
     "CHANGELOG.md"
   ],

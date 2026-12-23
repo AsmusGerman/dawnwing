@@ -96,6 +96,16 @@ An effect that only fills another signal. `computed` does that with less code, a
 A list that uses the position as its key. If an item is added at the top, every row shows the state of
 its neighbor.
 
+### `repeated-styles`
+
+`` css`…` `` inside a component. It runs again for each one on the page, and each new value adds a style
+sheet that is never removed. Move it to the top of the file, and use a custom property for what changes:
+
+```tsx
+const styles = css`:scope { width: var(--size) }`
+<div class={styles} style={{ '--size': `${size.get()}px` }} />
+```
+
 ## If it is wrong, or you know better
 
 Say so, and why:

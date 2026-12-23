@@ -36,7 +36,7 @@ export default defineConfig({
   },
   optimizeDeps: {
     // The games of the arcade load their libraries late. Found late, they would reload a running test.
-    entries: ['tests/**/*.test.{ts,tsx}', 'examples/arcade/src/*/*Game.tsx'],
+    entries: ['tests/!(doctor|build)/**/*.test.{ts,tsx}', 'examples/arcade/src/*/*Game.tsx'],
   },
   test: {
     projects: [
@@ -45,7 +45,7 @@ export default defineConfig({
         test: {
           name: 'page',
           include: ['tests/**/*.test.{ts,tsx}'],
-          exclude: ['tests/doctor/**'],
+          exclude: ['tests/doctor/**', 'tests/build/**'],
           browser: {
             enabled: true,
             headless: true,
@@ -56,8 +56,8 @@ export default defineConfig({
         },
       },
       {
-        // The doctor reads files, so it runs on the computer and not in a page.
-        test: { name: 'doctor', include: ['tests/doctor/**/*.test.ts'], environment: 'node' },
+        // The doctor and the Vite plugin run on the computer and not in a page.
+        test: { name: 'tools', include: ['tests/{doctor,build}/**/*.test.ts'], environment: 'node' },
       },
     ],
   },

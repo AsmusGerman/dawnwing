@@ -1,0 +1,26 @@
+@import './colors.css';
+
+:scope {
+  padding-top: 7px;
+}
+
+p {
+  color: rgb(255, 0, 0);
+  animation: card-in 1s;
+}
+
+.wide {
+  background: url('./dot.svg');
+}
+
+@media (min-width: 1px) {
+  p {
+    margin-top: 3px;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+  }
+}

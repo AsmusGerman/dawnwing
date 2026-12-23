@@ -6,6 +6,7 @@ import { frozenChoice, frozenValue } from './frozen.ts'
 import { indexAsKey } from './index-as-key.ts'
 import { lostScope } from './lost-scope.ts'
 import { neverCleaned } from './never-cleaned.ts'
+import { repeatedStyles } from './repeated-styles.ts'
 
 export const checks: Check[] = [
   forgottenState,
@@ -16,4 +17,5 @@ export const checks: Check[] = [
   neverCleaned,
   computedByEffect,
   indexAsKey,
+  repeatedStyles,
 ]
