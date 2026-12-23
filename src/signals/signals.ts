@@ -85,8 +85,9 @@ function dropAllDependencies(node: ReactiveNode): void {
 function track(node: State<unknown> | Computed<unknown>): void {
   const { reader } = tracking
   if (!reader) return
-  if (reader.follow === follow) link(node, reader, readCycle)
-  else reader.follow(node)
+  if (reader.follow !== follow) return reader.follow(node)
+  // Each pass resets depsTail. A consecutive read already has its local graph edge.
+  if (reader.depsTail?.dep !== node) link(node, reader, readCycle)
 }
 
 /** Base class of everything readable. */

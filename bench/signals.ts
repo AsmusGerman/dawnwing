@@ -54,3 +54,10 @@ const choice = signal(0)
 const inputs = Array.from({ length: width }, (_, index) => signal(index))
 const active = computed(() => inputs[choice.get()]!.get())
 measure('Switch dependency', () => active.get(), n => choice.set(n % width), n => n % width)
+
+const repeated = signal(0)
+measure('Repeated reads (one source)', () => {
+  let total = 0
+  for (let i = 0; i < width; i++) total += repeated.get()
+  return total
+}, n => repeated.set(n), n => n * width)
