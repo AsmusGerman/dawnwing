@@ -9,6 +9,7 @@ export interface Job {
 const MAX_ROUNDS = 1000
 
 let pending: Job[] = []
+let spare: Job[] = []
 let afterwards: (() => void)[] = []
 let inOrder = true
 let scheduled = false
@@ -29,7 +30,7 @@ export function afterUpdates(callback: () => void): void {
 }
 
 function schedule(): void {
-  if (scheduled || flushing) return
+  if (scheduled) return
   scheduled = true
   queueMicrotask(flush)
 }
@@ -39,28 +40,27 @@ function schedule(): void {
  * Useful in tests, and before measuring layout.
  */
 export function flush(): void {
-  scheduled = false
   if (flushing) return
-  flushing = true
+  flushing = scheduled = true
 
   try {
-    for (let round = 0; pending.length > 0 || afterwards.length > 0; round++) {
+    for (let round = 0; pending.length || afterwards.length; round++) {
       if (round === MAX_ROUNDS) {
-        pending = []
-        afterwards = []
-        throw new Error('[dawnwing] Updates never settle. Check for effect cycles.')
+        pending.length = afterwards.length = 0
+        throw new Error('[dawnwing] Updates never settle. Check effects.')
       }
-      if (pending.length > 0) runRound()
+      if (pending.length) runRound()
       else runAfterwards()
     }
   } finally {
-    flushing = false
+    flushing = scheduled = false
   }
 }
 
 function runRound(): void {
   const jobs = pending
-  pending = []
+  pending = spare
+  spare = jobs
 
   // Parents are created before their children, so running in creation order lets
   // a parent dispose a child before that child does useless work.
@@ -79,6 +79,7 @@ function runRound(): void {
       }
     }
   }
+  jobs.length = 0
 }
 
 function runAfterwards(): void {
