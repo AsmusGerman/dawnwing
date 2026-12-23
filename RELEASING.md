@@ -24,7 +24,7 @@ A published version cannot be changed. If something is wrong, publish the next o
 npm only lets a workflow publish a package that already exists, so the first version of both is
 published by hand. You need an npm account with two-factor authentication.
 
-1. Rename the repository to `dawnwing`. npm compares its address with the one in `package.json`.
+1. Make the repository public. npm can then show from which commit a version was built.
 2. Publish from an up-to-date `main`:
 
    ```bash
@@ -41,5 +41,8 @@ published by hand. You need an npm account with two-factor authentication.
    second release: npm removes the setting if nothing is published with it within two days.
 4. In the same settings, disallow tokens. From then on, only the workflow can publish.
 
-While the repository is private, npm cannot show where a version was built. That starts by itself
-once it is public.
+## The site
+
+Every release also puts the site on GitHub Pages, so it always shows the published version. To do it by hand,
+start the workflow **Site** in the Actions tab. It needs one setting, once: **Settings → Pages → Source →
+GitHub Actions**.

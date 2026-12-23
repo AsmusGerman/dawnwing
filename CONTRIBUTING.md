@@ -1,5 +1,15 @@
 # Contributing
 
+Thank you for being here. During the alpha, **telling us where you got stuck helps most**: open an
+[issue](https://github.com/AsmusGerman/dawnwing/issues), or ask in the
+[discussions](https://github.com/AsmusGerman/dawnwing/discussions). You do not need a solution.
+
+For a small fix, open a pull request right away. For something larger, open an issue first, so that you do
+not build what does not fit. By contributing, you agree that your work is under the [MIT license](LICENSE),
+like the rest. Everyone follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Start
+
 You need [Bun](https://bun.sh).
 
 ```bash
@@ -57,6 +67,11 @@ its line.
 A check is one file in `src/doctor/checks/`. In `tests/doctor/checks.test.ts`, give it code that it must
 find, and at least as much code that looks similar and is fine. **If it cannot be sure, it stays quiet.**
 A false alarm is worse than a miss.
+
+## The workflows
+
+Actions are named by their exact commit, because a tag can be moved to other code. Dependabot suggests the
+updates.
 
 ## Pull requests
 
