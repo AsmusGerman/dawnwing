@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { flap, GROUND, RADIUS, SKY, startFlight, stepFlight, type Flight } from '../../../examples/arcade/src/plane/rules'
+import { flap, GROUND, RADIUS, SKY, startFlight, stepFlight, type Flight } from '../../../examples/arcade/src/plane/plane.model'
 import { createRandom } from '../../../examples/arcade/src/shared/random'
 import { createSteps } from '../../../examples/arcade/src/shared/steps'
 

@@ -1,5 +1,5 @@
 import { Texture } from 'pixi.js'
-import type { Kind, Power } from './board'
+import type { Kind, Power } from './board.model'
 
 /** Each piece has its own shape as well as its own color, so nobody has to tell colors apart. */
 const eyes = (ink: string, y = -2, x = 12) => `

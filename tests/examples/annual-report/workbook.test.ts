@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import { company, at } from '../../../examples/annual-report/src/company'
+import { company, at } from '../../../examples/annual-report/src/workbook/company.model'
 import { parseReference } from '../../../examples/annual-report/src/formula/references'
 import { moveFormula } from '../../../examples/annual-report/src/formula/tokens'
 import { CellError, type Value } from '../../../examples/annual-report/src/formula/values'
-import { createWorkbook, type Workbook } from '../../../examples/annual-report/src/workbook'
+import { createWorkbook, type Workbook } from '../../../examples/annual-report/src/workbook/workbook.store'
 
 /** A sheet from rows of text, and short ways to read and to type. */
 function sheetOf(...rows: string[][]) {

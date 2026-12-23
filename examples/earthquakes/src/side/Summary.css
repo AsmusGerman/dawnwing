@@ -1,0 +1,62 @@
+:scope {
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid #294457;
+}
+
+h2 {
+  margin: 0 0 0.9rem;
+  font-size: 1.1875rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+h2 button {
+  display: inline;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #ffd0a3;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.18rem 0;
+}
+
+li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.bar::before {
+  content: '';
+  width: calc((100% - 2.2rem) * var(--share));
+  min-width: 2px;
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: #6aabf1;
+}

@@ -1,0 +1,93 @@
+:scope {
+  display: flex;
+  height: 100dvh;
+}
+
+a {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  text-decoration: none;
+  transition: flex-grow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+a:hover,
+a:focus-visible {
+  flex-grow: 1.35;
+}
+
+a:focus-visible {
+  outline: 4px solid #ffd166;
+  outline-offset: -8px;
+}
+
+.plane {
+  --ink: #0d3a57;
+  background: #9ed8f5;
+}
+
+.pool {
+  --ink: #eafff8;
+  background: #0f6b75;
+}
+
+.shift {
+  --ink: #ffe9b8;
+  background: #2a2140;
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.words {
+  position: relative;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  max-width: 21rem;
+}
+
+h2 {
+  margin: 0;
+  font-size: clamp(2rem, 4.6vw, 4rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+}
+
+p {
+  margin: 0.9rem 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 48rem) {
+  :scope {
+    flex-direction: column;
+    height: auto;
+    min-height: 100dvh;
+  }
+  a {
+    min-height: 15rem;
+  }
+  /* Next to the words instead of under them. */
+  svg {
+    left: auto;
+    width: 40%;
+  }
+  .words {
+    max-width: 60%;
+    box-sizing: border-box;
+    padding-right: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a {
+    transition: none;
+  }
+}

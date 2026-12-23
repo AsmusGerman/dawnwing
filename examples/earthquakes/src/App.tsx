@@ -1,7 +1,7 @@
 import { component, css, provide } from 'dawnwing'
-import { QuakeMap } from './QuakeMap'
-import { Side } from './Side'
-import { createStore, StoreContext } from './store'
+import { QuakeMap } from './map/QuakeMap'
+import { Side } from './side/Side'
+import { createStore, StoreContext } from './quakes/quakes.store'
 import { Timeline } from './Timeline'
 import { Top } from './Top'
 

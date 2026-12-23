@@ -1,84 +1,14 @@
-import { component, computed, css, each, inject, when, type Renderable } from 'dawnwing'
-import { at, company, LAST_YEAR_COLUMN, monthsOf, placeName, TOTAL_COLUMN, type Place } from '../company'
-import { DeskContext } from '../desk'
-import { sayMoney, sayShare, shortMoney } from '../format'
+import { component, computed, each, inject, when } from 'dawnwing'
+import { at, company, LAST_YEAR_COLUMN, monthsOf, TOTAL_COLUMN, type Place } from '../workbook/company.model'
+import { sayMoney, sayShare, shortMoney } from '../workbook/format'
 import { addressesIn, addressName } from '../formula/references'
 import { CellError } from '../formula/values'
-import { WorkbookContext } from '../workbook'
+import { WorkbookContext } from '../workbook/workbook.store'
+import { Chart } from './Chart'
 import { MonthChart, type Series } from './MonthChart'
 import { StepsChart, type Step } from './StepsChart'
 import { WhatIf } from './WhatIf'
-
-const styles = css`
-  :scope {
-    display: grid;
-    align-content: start;
-    gap: 2rem;
-    padding: 2rem clamp(1rem, 3vw, 2.25rem) 3rem;
-    background: white;
-    color: #191919;
-  }
-  h1 {
-    margin: 0 0 0.75rem;
-    font-size: clamp(1.5rem, 2.4vw, 2.125rem);
-    font-weight: 700;
-    line-height: 1.18;
-    letter-spacing: -0.02em;
-    text-wrap: balance;
-  }
-  .lead {
-    max-width: 62ch;
-    margin: 0;
-    line-height: 1.55;
-    color: #444;
-  }
-  .problem {
-    padding: 1rem 1.25rem;
-    border-left: 4px solid #dc3c3d;
-    background: #fdf1f1;
-    line-height: 1.5;
-  }
-  .problem p {
-    margin: 0 0 0.75rem;
-  }
-  .problem button {
-    border: 1px solid #c2c2c2;
-    border-radius: 6px;
-    padding: 0.45rem 0.9rem;
-    background: white;
-    font: inherit;
-    cursor: pointer;
-  }
-  .what-if {
-    padding: 1rem 1.25rem 1.1rem;
-    border-radius: 8px;
-    background: #eef4fb;
-  }
-  .figures {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
-    gap: 1rem;
-    margin: 0;
-  }
-  .figures dt {
-    font-size: 0.8125rem;
-    color: #666;
-  }
-  .figures dd {
-    margin: 0.15rem 0 0;
-    font-size: 1.5rem;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-  }
-  .figures small {
-    display: block;
-    margin-top: 0.15rem;
-    font-size: 0.75rem;
-    font-weight: 400;
-    letter-spacing: 0;
-    color: #666;
-  }
-`
+import styles from './Report.css?scoped'
 
 /** A year in words and charts. It has no numbers of its own: all of them come from cells. */
 export const Report = component(() => {
@@ -204,86 +134,3 @@ function describeLosses(months: number): string {
   if (months === 12) return 'No month was profitable.'
   return months === 1 ? 'One month ended in a loss.' : `It made a loss in ${months} months.`
 }
-
-const chartStyles = css`
-  :scope {
-    margin: 0;
-  }
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 0.75rem;
-    margin-bottom: 0.75rem;
-  }
-  h2 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 650;
-  }
-  header span {
-    font-size: 0.8125rem;
-    color: #666;
-  }
-  button {
-    margin-left: auto;
-    border: 0;
-    padding: 0.2rem 0;
-    background: none;
-    color: #1b64be;
-    font: inherit;
-    font-size: 0.8125rem;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-    cursor: pointer;
-  }
-  button:focus-visible {
-    outline: 2px solid #257de0;
-    outline-offset: 2px;
-  }
-  ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin: 0 0 0.75rem;
-    padding: 0;
-    list-style: none;
-    font-size: 0.8125rem;
-    color: #666;
-  }
-  li::before {
-    content: '';
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    margin-right: 0.4rem;
-    border-radius: 2px;
-    background: var(--color);
-  }
-`
-
-/** Around each chart: what it shows, its colors, and a way to the cells behind it. */
-const Chart = component<{ title: string; unit: string; place: Place; legend?: Series[]; children: Renderable }>(
-  ({ title, unit, place, legend, children }) => {
-    const desk = inject(DeskContext)
-    const hasLegend = when(() => legend.get())
-    const keys = each(() => legend.get() ?? [], (series) => series.name)
-    return (
-      <section class={chartStyles}>
-        <header>
-          <h2>{title.get()}</h2>
-          <span>{unit.get()}</span>
-          <button type="button" onClick={() => desk.show(place.get())} title={placeName(place.get())}>
-            Show the cells
-          </button>
-        </header>
-        <hasLegend.yes>
-          <ul>
-            <keys.items>{(series) => <li style={{ '--color': series.get().color }}>{series.get().name}</li>}</keys.items>
-          </ul>
-        </hasLegend.yes>
-        {children}
-      </section>
-    )
-  },
-)

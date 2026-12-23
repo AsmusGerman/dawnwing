@@ -1,150 +1,22 @@
-import { component, css, each, effect, inject, onMount, when, type ReadonlySignal } from 'dawnwing'
-import { DeskContext } from '../desk'
-import { formatValue } from '../format'
+import { component, each, effect, inject, onMount, when, type ReadonlySignal } from 'dawnwing'
+import { DeskContext } from './desk.store'
+import { formatValue } from '../workbook/format'
 import { addressName, columnName, normalize, type Address, type Area } from '../formula/references'
 import { areasIn } from '../formula/tokens'
 import { CellError } from '../formula/values'
-import { WorkbookContext, type Cell, type SheetPlan } from '../workbook'
+import type { SheetPlan } from '../workbook/workbook.model'
+import { WorkbookContext, type Cell } from '../workbook/workbook.store'
 import { boxOf, HEADER, NAME_COLUMN, NUMBERS, COLUMN, ROW, type Box } from './measures'
 import { onKeyDown } from './keys'
+import styles from './Grid.css?scoped'
 
-const styles = css`
-  :scope {
-    position: relative;
-    overflow: auto;
-    outline: none;
-    background: white;
-    user-select: none;
-    scroll-padding: ${HEADER + 4}px 8px 8px ${NUMBERS + NAME_COLUMN + 4}px;
-  }
-  .page {
-    position: relative;
-    width: max-content;
-    min-width: 100%;
-  }
-  table {
-    border-collapse: separate;
-    border-spacing: 0;
-    table-layout: fixed;
-    width: 0;
-    font-size: 0.8125rem;
-    font-variant-numeric: tabular-nums;
-  }
-  th,
-  td {
-    box-sizing: border-box;
-    height: ${ROW}px;
-    padding: 0 0.5rem;
-    border-right: 1px solid #e6eaee;
-    border-bottom: 1px solid #e6eaee;
-    background: white;
-    text-align: right;
-    font-weight: 400;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  thead th {
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    height: ${HEADER}px;
-    background: #f2f5f7;
-    color: #55636f;
-    text-align: center;
-  }
-  tbody th {
-    position: sticky;
-    left: 0;
-    z-index: 3;
-    background: #f2f5f7;
-    color: #55636f;
-    text-align: center;
-    padding: 0;
-  }
-  thead th:first-child {
-    left: 0;
-    z-index: 6;
-  }
-  thead th:nth-child(2) {
-    left: ${NUMBERS}px;
-    z-index: 5;
-  }
-  td:nth-child(2) {
-    position: sticky;
-    left: ${NUMBERS}px;
-    z-index: 2;
-  }
-  thead th.in,
-  tbody th.in {
-    background: #d8e7fa;
-    color: #17212b;
-  }
-  td.words {
-    text-align: left;
-  }
-  td.typed {
-    color: #1b64be;
-  }
-  td.broken {
-    color: #b3261e;
-  }
-  .title td {
-    font-size: 0.9375rem;
-    font-weight: 650;
-    overflow: visible;
-  }
-  .months td {
-    color: #55636f;
-    text-align: right;
-    border-bottom-color: #9fb0be;
-  }
-  .months td:nth-child(2) {
-    text-align: left;
-  }
-  .months td:nth-child(2),
-  .group td,
-  .total td {
-    font-weight: 650;
-    color: #17212b;
-  }
-  .total td {
-    border-top: 1px solid #9fb0be;
-    background: #f8fafb;
-  }
-  .box {
-    position: absolute;
-    box-sizing: border-box;
-    pointer-events: none;
-    z-index: 1;
-  }
-  .area {
-    background: rgb(37 125 224 / 10%);
-    border: 1px solid #257de0;
-  }
-  .active {
-    border: 2px solid #257de0;
-  }
-  .names {
-    z-index: 2;
-  }
-  .used {
-    border: 2px dashed var(--color);
-  }
-  .editor {
-    position: absolute;
-    z-index: 3;
-    box-sizing: border-box;
-    min-width: 11rem;
-    padding: 0 0.5rem;
-    border: 2px solid #257de0;
-    outline: none;
-    background: white;
-    font: inherit;
-    font-size: 0.8125rem;
-    box-shadow: 0 4px 14px rgb(23 33 43 / 18%);
-  }
-`
+/** The same sizes for the styles as for the boxes that we draw. */
+const SIZES = {
+  '--header': `${HEADER}px`,
+  '--row': `${ROW}px`,
+  '--numbers': `${NUMBERS}px`,
+  '--name-column': `${NAME_COLUMN}px`,
+}
 
 /** What the active formula uses gets these, in order. After five, they start again. */
 const USED_COLORS = ['#e76624', '#008a17', '#6a4ce2', '#d23f82', '#8a6100']
@@ -224,6 +96,7 @@ export const Grid = component(() => {
   return (
     <div
       class={styles}
+      style={SIZES}
       role="grid"
       tabindex="0"
       aria-label={`Sheet ${desk.sheet.get().name}`}

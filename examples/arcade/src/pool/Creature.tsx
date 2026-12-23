@@ -1,8 +1,8 @@
 import { component, inject, onCleanup } from 'dawnwing'
 import { Container, Graphics, Sprite } from 'pixi.js'
-import { columnOf, rowOf } from './board'
+import { columnOf, rowOf } from './board.model'
 import { CELL, onTick, PictureContext, type Picture } from './picture'
-import { RoundContext, type Placed } from './round'
+import { RoundContext, type Placed } from './round.store'
 
 const COLORS = { star: 0xff7a59, shell: 0xffd166, urchin: 0xc0a5f7, fish: 0x6cb8ff, weed: 0x59d38c, pearl: 0xfff3f1 }
 const SIZE = CELL * 0.92

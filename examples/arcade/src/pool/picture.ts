@@ -1,7 +1,7 @@
 import { Application, Container, type Ticker } from 'pixi.js'
 import { createContext, onCleanup } from 'dawnwing'
 import { loadArt, type Art } from './art'
-import { COLUMNS, ROWS } from './board'
+import { COLUMNS, ROWS } from './board.model'
 
 /** The board is drawn in these units, and then scaled to the screen. */
 export const CELL = 100

@@ -1,0 +1,77 @@
+:scope {
+  position: relative;
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid #294457;
+}
+
+.magnitude {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+  color: #cfdde6;
+}
+
+.magnitude strong {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: white;
+}
+
+h2 {
+  margin: 0.6rem 0 0.9rem;
+  padding-right: 2rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 1rem;
+  margin: 0 0 0.9rem;
+  font-size: 0.875rem;
+}
+
+dt {
+  color: #9fb4c2;
+}
+
+dd {
+  margin: 0;
+}
+
+.water {
+  margin: 0 0 0.9rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+  background: #23405a;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+a {
+  color: #ffd0a3;
+  text-underline-offset: 0.2em;
+}
+
+.close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  border: 1px solid #3c5a6e;
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: #23405a;
+}

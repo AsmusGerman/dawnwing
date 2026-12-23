@@ -1,6 +1,6 @@
 import { component, css, inject } from 'dawnwing'
-import { at } from '../company'
-import { WorkbookContext } from '../workbook'
+import { at } from '../workbook/company.model'
+import { WorkbookContext } from '../workbook/workbook.store'
 
 const styles = css`
   :scope {

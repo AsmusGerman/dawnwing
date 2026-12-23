@@ -250,6 +250,7 @@ Feedback on the alpha comes first, because it decides the order of the rest. See
 - [Router](docs/router.md)
 - [Forms](docs/forms.md)
 - [Styles](docs/styles.md): in the code or in a file
+- [How to lay out a project](docs/structure.md)
 - [Doctor](docs/doctor.md)
 - [Debug an effect](docs/debug.md)
 - [Use Dawnwing in any page](docs/elements.md)
