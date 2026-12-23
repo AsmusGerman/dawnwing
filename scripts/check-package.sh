@@ -34,7 +34,7 @@ cat > tsconfig.json <<'JSON'
     "jsxImportSource": "dawnwing",
     "types": []
   },
-  "include": ["main.tsx"]
+  "include": ["main.tsx", "env.d.ts"]
 }
 JSON
 cat > vite.config.ts <<'TS'
@@ -43,10 +43,13 @@ import { dawnwing } from 'dawnwing/vite'
 
 export default defineConfig({ plugins: [dawnwing()] })
 TS
+echo '/// <reference types="dawnwing/client" />' > env.d.ts
+echo ':scope { color: teal }' > Card.css
 cat > main.tsx <<'TSX'
 import { component, css, defineElement, each, mount, signal } from 'dawnwing'
 import { form } from 'dawnwing/form'
 import { defineRoutes, router } from 'dawnwing/router'
+import card from './Card.css?scoped'
 
 const styles = css`
   p { color: teal }
@@ -74,6 +77,7 @@ const Contact = component(() => {
   )
 })
 mount(Contact, document.body)
+mount(() => <section class={card} />, document.body)
 
 defineElement('hello-dawnwing', Hello, { props: { name: String } })
 mount(() => <button onClick={() => count.set(count.get() + 1)}>{count.get()}</button>, document.body)
@@ -85,6 +89,10 @@ bun add ./dawnwing.tgz > /dev/null
 bun add -d vite@8 typescript@6 > /dev/null
 bunx tsc
 bunx vite build --logLevel warn
+if ! grep -q '@scope' dist/assets/*.css; then
+  echo "The styles from a file are missing in the build." >&2
+  exit 1
+fi
 
 # While developing, every file has to get the same copy of the library. Vite may bundle some of it
 # beforehand, and then what our compiler adds comes from another copy.

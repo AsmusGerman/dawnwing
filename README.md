@@ -153,7 +153,8 @@ defineElement('task-list', TaskList)
 <task-list></task-list>
 ```
 
-With `css`, its styles apply to that component only. See [Use Dawnwing in any page](docs/elements.md).
+With `css`, or a `.css` file imported with `?scoped`, styles apply to that component only. See
+[Styles](docs/styles.md) and [Use Dawnwing in any page](docs/elements.md).
 
 ## A doctor for your code
 
@@ -248,6 +249,7 @@ Feedback on the alpha comes first, because it decides the order of the rest. See
 - [Guide to sources](docs/sources.md)
 - [Router](docs/router.md)
 - [Forms](docs/forms.md)
+- [Styles](docs/styles.md): in the code or in a file
 - [Doctor](docs/doctor.md)
 - [Debug an effect](docs/debug.md)
 - [Use Dawnwing in any page](docs/elements.md)

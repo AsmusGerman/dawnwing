@@ -4,6 +4,9 @@ Until 1.0, any version can change the API. Changes that can break your code are 
 
 ## Next
 
+- **Styles in their own file:** `import styles from './Card.css?scoped'` scopes a CSS or Sass file to one component, with hot updates. TypeScript needs `/// <reference types="dawnwing/client" />`
+- The doctor finds `css` inside a component, where it is made again for each one: `repeated-styles`
+- `dawnwing()` from `dawnwing/vite` now returns a list of plugins. Vite takes it as before
 - `ref` on an SVG element knows the type of the element
 
 ## 0.1.0-alpha.1
