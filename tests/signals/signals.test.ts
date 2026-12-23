@@ -280,3 +280,27 @@ test('random graphs that nothing watches always agree too', () => {
     }
   }
 })
+
+test('unobserved snapshots compare all slots and rebuild dynamic links when observed', () => {
+  const branch = signal(true)
+  const left = signal<number | undefined>(undefined)
+  const right = signal(NaN)
+  const value = computed(() => [branch.get() ? left.get() : right.get(), right.get()])
+  const initial = value.get()
+  const unrelated = signal(0)
+  unrelated.set(1)
+  expect(value.get()).toBe(initial)
+  right.set(-0)
+  expect(value.get()).toEqual([undefined, -0])
+  branch.set(false)
+  expect(value.get()).toEqual([-0, -0])
+  const seen: (number | undefined)[][] = []
+  const stop = watch(() => seen.push(value.get()))
+  left.set(1)
+  flush()
+  expect(seen).toHaveLength(1)
+  right.set(0)
+  flush()
+  expect(seen).toEqual([[-0, -0], [0, 0]])
+  stop()
+})

@@ -176,10 +176,7 @@ function follow(this: Reader, source: Watchable): void {
 }
 
 /** What a computed read, and the value it got. */
-interface Memory {
-  source: State<unknown> | Computed<unknown>
-  value: unknown
-}
+type RememberedSource = State<unknown> | Computed<unknown>
 
 export class Computed<T> extends Readable<T> implements GraphNode, Reader {
   flags = MUTABLE | DIRTY
@@ -189,10 +186,11 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
   depsTail: Edge = undefined
   /** What it calculated, or the error if it failed. */
   value: unknown = undefined
-  private failed = false
+  #failed = false
   /** Only while nobody listens. See `rest`. */
-  private memories: Memory[] | undefined = undefined
-  private restedAt = 0
+  // Alternating source and value slots avoid one object per dependency.
+  #memories: unknown[] | undefined = undefined
+  #restedAt = 0
 
   constructor(private readonly calculate: () => T) {
     super()
@@ -200,10 +198,10 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
 
   get(): T {
     if (this.flags & RUNNING) throw new Error('[dawnwing] A computed signal cannot read itself.')
-    if (this.isOutOfDate() && this.refresh() && this.subs) shallowPropagate(this.subs)
+    if (this.#isOutOfDate() && this.refresh() && this.subs) shallowPropagate(this.subs)
     if (tracking.reader) track(this)
-    else if (!this.subs) this.rest()
-    if (this.failed) throw this.value
+    else if (!this.subs) this.#rest()
+    if (this.#failed) throw this.value
     return this.value as T
   }
 
@@ -211,8 +209,8 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
     return follow
   }
 
-  private isOutOfDate(): boolean {
-    if (this.memories) return !this.wake()
+  #isOutOfDate(): boolean {
+    if (this.#memories) return !this.#wake()
     if (this.flags & DIRTY) return true
     if (!(this.flags & PENDING)) return false
     if (this.deps && checkDirty(this.deps, this)) return true
@@ -221,7 +219,8 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
   }
 
   refresh(): boolean {
-    const { value, failed } = this
+    const value = this.value
+    const failed = this.#failed
     const outerReader = tracking.reader
     tracking.reader = this
     this.depsTail = undefined
@@ -230,23 +229,23 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
 
     try {
       this.value = this.calculate()
-      this.failed = false
+      this.#failed = false
     } catch (caught) {
       // Remember the error, so that every reader sees it, not only the first.
       this.value = caught
-      this.failed = true
+      this.#failed = true
     } finally {
       tracking.reader = outerReader
       this.flags &= ~RUNNING
-      this.memories = undefined
+      this.#memories = undefined
       dropStaleDependencies(this)
     }
 
-    return failed !== this.failed || !Object.is(value, this.value)
+    return failed !== this.#failed || !Object.is(value, this.value)
   }
 
   unwatched(): void {
-    if (isResting && !(this.flags & (DIRTY | PENDING))) return this.rest()
+    if (isResting && !(this.flags & (DIRTY | PENDING))) return this.#rest()
     if (!this.deps) return
     dropAllDependencies(this)
     this.flags = MUTABLE | DIRTY
@@ -256,14 +255,14 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
    * Nobody is listening. Signals must not keep this computed alive, so it lets go of them. It
    * remembers what they said, to know later whether its value is still right.
    */
-  private rest(): void {
+  #rest(): void {
     if (!this.deps) return
-    this.memories = []
+    this.#memories = []
     for (let edge: Edge = this.deps; edge; edge = edge.nextDep) {
-      const source = edge.dep as Memory['source']
-      this.memories.push({ source, value: source.value })
+      const source = edge.dep as RememberedSource
+      this.#memories.push(source, source.value)
     }
-    this.restedAt = changes
+    this.#restedAt = changes
     const wasResting = isResting
     isResting = true
     dropAllDependencies(this)
@@ -271,24 +270,27 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
   }
 
   /** Returns whether the value is still right. If someone listens now, it follows its signals again. */
-  private wake(): boolean {
-    if (!tracking.reader && this.restedAt === changes) return true
-    const memories = this.memories!
+  #wake(): boolean {
+    if (!tracking.reader && this.#restedAt === changes) return true
+    const memories = this.#memories!
     const outerReader = tracking.reader
     tracking.reader &&= this
-    this.memories = undefined
+    this.#memories = undefined
     this.depsTail = undefined
     readCycle++
     try {
-      if (!memories.every(({ source, value }) => Object.is(source.get(), value))) return false
+      for (let i = 0; i < memories.length; i += 2) {
+        const source = memories[i] as RememberedSource
+        if (!Object.is(source.get(), memories[i + 1])) return false
+      }
     } catch {
       return false
     } finally {
       tracking.reader = outerReader
     }
     if (!tracking.reader) {
-      this.memories = memories
-      this.restedAt = changes
+      this.#memories = memories
+      this.#restedAt = changes
     }
     return true
   }
