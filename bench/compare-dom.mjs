@@ -27,8 +27,8 @@ const adapters = [
       const App = component(() => rows.map(row => <span>{row.get()}</span>))
       const stop = mount(App, host)
       flush()
-      return { stop, update() {
-        for (let i = 0; i < rows.length; i += 10) rows[i].set(-i - 1)
+      return { stop, update(changed) {
+        for (let i = 0; i < rows.length; i += 10) rows[i].set(changed ? -i - 1 : i)
         flush()
       } }
     }`, true),
@@ -38,9 +38,9 @@ const adapters = [
     window.engines.Solid = (host, data) => {
       const rows = data.map(n => createSignal(n))
       const stop = render(() => rows.map(([read]) => <span>{read()}</span>), host)
-      return { stop, update() {
+      return { stop, update(changed) {
         batch(() => {
-          for (let i = 0; i < rows.length; i += 10) rows[i][1](-i - 1)
+          for (let i = 0; i < rows.length; i += 10) rows[i][1](changed ? -i - 1 : i)
         })
       } }
     }`, false),
@@ -48,8 +48,8 @@ const adapters = [
     window.engines.Preact = (host, data) => {
       const draw = () => render(data.map((n, i) => h('span', { key: i }, n)), host)
       draw()
-      return { stop: () => render(null, host), update() {
-        for (let i = 0; i < data.length; i += 10) data[i] = -i - 1
+      return { stop: () => render(null, host), update(changed) {
+        for (let i = 0; i < data.length; i += 10) data[i] = changed ? -i - 1 : i
         draw()
       } }
     }`,
@@ -60,13 +60,14 @@ const adapters = [
         host.append(span)
         return span
       })
-      return { stop: () => host.replaceChildren(), update() {
-        for (let i = 0; i < rows.length; i += 10) rows[i].firstChild.data = -i - 1
+      return { stop: () => host.replaceChildren(), update(changed) {
+        for (let i = 0; i < rows.length; i += 10) rows[i].firstChild.data = changed ? -i - 1 : i
       } }
     }`,
 ]
 
 function measure() {
+  if (!crossOriginIsolated) throw Error('A high-resolution timer requires an isolated page')
   const host = document.body.appendChild(document.createElement('div'))
   const names = Object.keys(window.engines)
   const results = Object.fromEntries(names.map(name => [name, [[], [], []]]))
@@ -90,8 +91,9 @@ function measure() {
       const mount = performance.now() - start
       const rows = verify()
       start = performance.now()
-      app.update()
-      const update = performance.now() - start
+      // Odd count so verification sees the changed values. Every call changes 50 rows.
+      for (let pass = 0; pass < 11; pass++) app.update(pass % 2 === 0)
+      const update = (performance.now() - start) / 11
       verify(rows)
       start = performance.now()
       app.stop()
@@ -114,15 +116,15 @@ try {
   execFileSync('bun', ['build', 'main.js', '--target=browser', '--minify', '--outfile=bundle.js'], { cwd })
   browser = await chromium.launch()
   const page = await browser.newPage()
-  await page.route('http://bench.local/', route => route.fulfill({
+  await page.route('https://bench.local/', route => route.fulfill({
     contentType: 'text/html',
     headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' },
     body: '<!doctype html><body><script>window.engines={}</script></body>',
   }))
-  await page.goto('http://bench.local/')
+  await page.goto('https://bench.local/')
   await page.addScriptTag({ path: join(cwd, 'bundle.js'), type: 'module' })
   const results = await page.evaluate(measure)
-  console.log('Chromium ' + browser.version() + ', Solid 1.9.9, Preact 10.26.4. Synchronous DOM work only, no paint. Preact renders a keyed list, Vanilla retains node references.')
+  console.log('Chromium ' + browser.version() + ', Solid 1.9.9, Preact 10.26.4. Synchronous DOM work only, no paint. Updates averaged over 11 alternating writes. Preact renders a keyed list, Vanilla retains node references.')
   console.log('\n| Median ms | Mount 500 | Change 50 | Unmount |')
   console.log('| --- | ---: | ---: | ---: |')
   for (const [name, groups] of Object.entries(results)) {
