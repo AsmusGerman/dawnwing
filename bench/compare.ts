@@ -7,6 +7,7 @@
  * Both versions run on the same machine, taking turns, because absolute times say little: they
  * differ more between two machines than between two versions.
  */
+import { reportMemory } from './memory'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -28,7 +29,7 @@ const VARIANTS = ['plain', 'components', 'states', 'selector']
 
 type Samples = Map<string, number[]>
 
-const { values: options } = parseArgs({ options: { base: { type: 'string' }, mode: { type: 'string', default: 'full' } } })
+const { values: options } = parseArgs({ options: { memory: { type: 'boolean' }, base: { type: 'string' }, mode: { type: 'string', default: 'full' } } })
 const here = resolve(import.meta.dirname, '..')
 const output = await mkdtemp(join(tmpdir(), 'dawnwing-bench-'))
 
@@ -117,17 +118,24 @@ try {
     return base ? slowerSteps(current, base) : []
   }
 
-  let slower = await run()
-  // A busy machine can look like a slow library. Real slowness is there every time, so only steps
-  // that are slow in each of three separate measurements count.
-  for (let attempt = 2; attempt <= 3 && slower.length > 0; attempt++) {
-    console.log(`\nSlower: ${slower.join(', ')}. Measuring again to be sure.\n`)
-    const again = await run()
-    slower = slower.filter((step) => again.includes(step))
-  }
-  if (slower.length > 0) {
-    console.error(`\nMore than ${Math.round((MAX_SLOWDOWN - 1) * 100)}% slower: ${slower.join(', ')}.`)
-    process.exitCode = 1
+  if (options.memory) {
+    for (const [index, server] of servers.entries()) {
+      console.log(index === 0 ? '\n### Current memory\n' : '\n### Base memory\n')
+      await reportMemory(browser, server.resolvedUrls!.local[0]!, VARIANTS)
+    }
+  } else {
+    let slower = await run()
+    // A busy machine can look like a slow library. Real slowness is there every time, so only steps
+    // that are slow in each of three separate measurements count.
+    for (let attempt = 2; attempt <= 3 && slower.length > 0; attempt++) {
+      console.log(`\nSlower: ${slower.join(', ')}. Measuring again to be sure.\n`)
+      const again = await run()
+      slower = slower.filter((step) => again.includes(step))
+    }
+    if (slower.length > 0) {
+      console.error(`\nMore than ${Math.round((MAX_SLOWDOWN - 1) * 100)}% slower: ${slower.join(', ')}.`)
+      process.exitCode = 1
+    }
   }
 } finally {
   await browser.close()

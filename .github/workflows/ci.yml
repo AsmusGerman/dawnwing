@@ -72,3 +72,6 @@ jobs:
       - run: bunx playwright install --with-deps chromium
       - run: set -o pipefail; bun run bench --base .base | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+      - name: Report memory after repeated row creation and cleanup
+        run: set -o pipefail; bun run bench --memory | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

@@ -138,4 +138,11 @@ function measure(): Record<string, number> {
 }
 
 for (let i = 0; i < 3; i++) measure()
-Object.assign(window, { measure })
+function cycle(): void {
+  update(() => create(1000))
+  if (document.querySelectorAll('tbody tr').length !== 1000) throw new Error('Rows missing after create')
+  update(() => [])
+  if (document.querySelector('tbody tr')) throw new Error('Rows remain after clear')
+}
+
+Object.assign(window, { measure, cycle })
