@@ -3,6 +3,8 @@ import * as dw from './dawnwing.mjs'
 import * as solid from 'solid-js'
 import * as preact from '@preact/signals-core'
 
+if (solid.DEV) throw Error('This is the development build of Solid')
+
 const engines = {
   Dawnwing(observe, build) {
     const source = dw.signal(0)
@@ -19,8 +21,9 @@ const engines = {
     return solid.createRoot(dispose => {
       const [source, write] = solid.createSignal(0)
       const read = build(source, fn => solid.createMemo(fn))
-      solid.createComputed(() => observe(read()))
-      return { write, stop: dispose }
+      solid.createRenderEffect(read, observe)
+      solid.flush()
+      return { write(n) { write(n); solid.flush() }, stop: dispose }
     })
   },
   Preact(observe, build) {
@@ -77,7 +80,7 @@ function sample(engine, workload) {
   }
 }
 
-console.log('Node ' + process.version + ', Solid 1.9.9, Preact Signals Core 1.8.0. Vanilla recomputes directly without subscriptions.')
+console.log('Node ' + process.version + ', Solid 2.0.6, Preact Signals Core 1.15.0. Vanilla recomputes directly without subscriptions.')
 console.log('\n| Workload | Engine | Median µs per synchronous write |')
 console.log('| --- | --- | ---: |')
 for (const [label, workload] of Object.entries(workloads)) {
