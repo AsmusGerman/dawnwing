@@ -10,7 +10,8 @@ import type { Renderable } from './render/renderable'
 
 type Absent = null | undefined
 
-type AttributeValue<T> = T extends boolean ? boolean : T extends number ? number | string : string
+/** A number is fine for text too: `value={5}`, `id={task.id}`. In HTML, all of it is text in the end. */
+type AttributeValue<T> = T extends boolean ? boolean : number | string
 
 /** `form.email` is the control with that name, so a form seems to have every property there is. */
 type IsAnyName<Name> = string extends Name ? true : false

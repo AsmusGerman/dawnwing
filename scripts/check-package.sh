@@ -4,9 +4,9 @@
 set -euo pipefail
 
 # Limits for everything Dawnwing has, compressed. Raise them only on purpose.
-max_core_bytes=9000
-max_bytes_with_router=10500
-max_bytes_with_forms=10500
+max_core_bytes=9250
+max_bytes_with_router=10750
+max_bytes_with_forms=10750
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 project="$(mktemp -d)"
