@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, onTestFinished, test, vi } from 'vitest'
-import { component, computed, each, effect, flush, match, onCleanup, selector, signal, view, when, type ReadonlySignal } from '../../src'
+import { component, computed, each, effect, flush, onCleanup, selector, signal, view, when, type ReadonlySignal } from '../../src'
 import { render } from '../helpers'
 
 describe('each', () => {
@@ -63,40 +63,20 @@ describe('when', () => {
   })
 })
 
-describe('match', () => {
-  test('shows the active case, and only accepts possible ones', () => {
-    type Tab = 'info' | 'reviews' | 'other'
-    const tab = signal<Tab>('info')
-    const { text } = render(() => {
-      const current = match(() => tab.get(), 'info', 'reviews')
-      // @ts-expect-error not a tab
-      match(() => tab.get(), 'price')
-      return [<current.info>Info</current.info>, <current.reviews>Reviews</current.reviews>]
-    })
-    expect(text()).toBe('Info')
-    tab.set('reviews')
-    flush()
-    expect(text()).toBe('Reviews')
-    tab.set('other')
-    flush()
-    expect(text()).toBe('')
-  })
-})
-
 describe('what a source reads', () => {
   test('is calculated once per change, however many of its views are shown', () => {
     const value = signal('a')
-    const runs = { each: 0, when: 0, match: 0 }
+    const runs = { each: 0, when: 0, cases: 0 }
     render(() => {
       const list = each(() => (runs.each++, [value.get()]), (item) => item)
       const some = when(() => (runs.when++, value.get()))
-      const one = match(() => (runs.match++, value.get()), 'a', 'b', 'c')
+      const one = when(() => (runs.cases++, value.get()), ['a', 'b', 'c'])
       return [<list.items>x</list.items>, <list.empty>x</list.empty>, <some.yes>x</some.yes>, <some.no>x</some.no>, <one.a />, <one.b />]
     })
-    expect(runs).toEqual({ each: 1, when: 1, match: 1 })
+    expect(runs).toEqual({ each: 1, when: 1, cases: 1 })
     value.set('b')
     flush()
-    expect(runs).toEqual({ each: 2, when: 2, match: 2 })
+    expect(runs).toEqual({ each: 2, when: 2, cases: 2 })
   })
 
   test('may be the same array with other items, when another signal says that it changed', () => {

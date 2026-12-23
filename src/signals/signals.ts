@@ -176,7 +176,6 @@ function follow(this: Reader, source: Watchable): void {
   relay.get()
 }
 
-/** What a computed read, and the value it got. */
 type RememberedSource = State<unknown> | Computed<unknown>
 
 export class Computed<T> extends Readable<T> implements GraphNode, Reader {

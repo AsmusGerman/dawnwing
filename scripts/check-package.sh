@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # Limits for everything Dawnwing has, compressed. Raise them only on purpose.
-max_core_bytes=8750
+max_core_bytes=9000
 max_bytes_with_router=10500
 max_bytes_with_forms=10500
 

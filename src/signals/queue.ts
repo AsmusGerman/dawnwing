@@ -47,7 +47,7 @@ export function flush(): void {
     for (let round = 0; pending.length || afterwards.length; round++) {
       if (round === MAX_ROUNDS) {
         pending.length = afterwards.length = 0
-        throw new Error('[dawnwing] Updates never settle. Check effects.')
+        throw new Error('[dawnwing] Updates never settle: an effect keeps changing a signal it depends on.')
       }
       if (pending.length) runRound()
       else runAfterwards()

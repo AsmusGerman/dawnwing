@@ -30,6 +30,11 @@ export class Source {
     return t.isIdentifier(callee) && names.includes(this.importedName(path, callee.name) ?? '')
   }
 
+  /** Whether this name, at the top of the file, is that function of the library. */
+  isImported(local: string, name: string): boolean {
+    return this.importedName(this.program, local) === name
+  }
+
   private importedName(path: NodePath, local: string): string | undefined {
     const specifier = path.scope.getBinding(local)?.path
     if (!specifier?.isImportSpecifier()) return undefined

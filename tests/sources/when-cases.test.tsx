@@ -1,5 +1,5 @@
-import { expect, test, vi } from 'vitest'
-import { flush, match, signal, when } from '../../src'
+import { expect, expectTypeOf, test, vi } from 'vitest'
+import { flush, signal, when, type ReadonlySignal } from '../../src'
 import { render } from '../helpers'
 
 enum Phase { Idle, Saving, Done }
@@ -41,12 +41,48 @@ test('literal maps expose named tags and allow partial switches', () => {
   expect(text()).toBe('')
 })
 
-test('string enum members and numeric-looking match keys keep their names', () => {
+test('string enum members and numeric-looking cases keep their names', () => {
   enum Color { Red = 'red', Blue = 'blue' }
   const { text } = render(() => {
     const color = when(() => Color.Red as Color, Color)
-    const { '0': Zero } = match(() => '0', '0')
+    const { '0': Zero } = when(() => '0' as const, ['0'])
     return [<color.Red>red</color.Red>, <Zero>zero</Zero>]
   })
   expect(text()).toBe('redzero')
+})
+
+test('a list of values has a view for each, and one for the others', () => {
+  type Tab = 'info' | 'reviews' | 'price' | 'other'
+  const tab = signal<Tab>('info')
+  const { text, find } = render(() => {
+    const current = when(() => tab.get(), ['info', 'reviews'])
+    // @ts-expect-error not a tab
+    when(() => tab.get(), ['size'])
+    // @ts-expect-error not in the list
+    void current.price
+    // @ts-expect-error the name is taken
+    when(() => 'otherwise' as 'otherwise' | 'a', ['otherwise'])
+    return (
+      <div>
+        <current.info>Info</current.info>
+        <current.reviews>Reviews</current.reviews>
+        <current.otherwise>
+          {(name) => {
+            expectTypeOf(name).toEqualTypeOf<ReadonlySignal<'price' | 'other'>>()
+            return <b>no {name.get()}</b>
+          }}
+        </current.otherwise>
+      </div>
+    )
+  })
+  expect(text()).toBe('Info')
+  tab.set('reviews')
+  flush()
+  expect(text()).toBe('Reviews')
+  tab.set('price')
+  flush()
+  const element = find('b')
+  tab.set('other')
+  flush()
+  expect([text(), find('b')]).toEqual(['no other', element])
 })
