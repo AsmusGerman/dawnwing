@@ -7,18 +7,21 @@ import { createProps, type Props, type PropsInput } from './props'
 export type Component<P = {}> = (props: PropsInput<P>) => Renderable
 
 class ComponentScope extends Scope {
-  onMount: (() => void)[] | undefined = undefined
-  isReady = false
+  // Undefined before registration, null once setup has finished.
+  #callbacks: (() => void)[] | undefined | null
 
   /** Waits until the content is in the page. Children finish first, so they are called first. */
   ready(): void {
-    this.isReady = true
-    if (!this.onMount) return
-    for (const callback of this.onMount) this.callWhenMounted(callback)
-    this.onMount = undefined
+    const pending = this.#callbacks
+    this.#callbacks = null
+    if (pending) for (const callback of pending) this.schedule(callback)
   }
 
-  callWhenMounted(callback: () => void): void {
+  schedule(callback: () => void): void {
+    if (this.#callbacks !== null) {
+      ;(this.#callbacks ??= []).push(callback)
+      return
+    }
     afterUpdates(() => {
       if (this.isDisposed) return
       try {
@@ -63,6 +66,5 @@ export function onMount(callback: () => void): void {
   while (scope && !(scope instanceof ComponentScope)) scope = scope.parent
   if (!scope) throw new Error('[dawnwing] onMount() only works inside a component.')
 
-  if (scope.isReady) scope.callWhenMounted(callback)
-  else (scope.onMount ??= []).push(callback)
+  scope.schedule(callback)
 }

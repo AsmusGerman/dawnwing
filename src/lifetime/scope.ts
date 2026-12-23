@@ -11,14 +11,14 @@ export class Scope {
   isDisposed = false
 
   protected firstChild: Scope | undefined = undefined
-  private previous: Scope | undefined = undefined
-  private next: Scope | undefined = undefined
-  private cleanups: (() => void)[] | undefined = undefined
+  #previous: Scope | undefined
+  #next: Scope | undefined
+  #cleanups: (() => void)[] | undefined
 
   constructor(readonly parent: Scope | undefined) {
     if (!parent) return
-    this.next = parent.firstChild
-    if (this.next) this.next.previous = this
+    this.#next = parent.firstChild
+    if (this.#next) this.#next.#previous = this
     parent.firstChild = this
   }
 
@@ -33,8 +33,7 @@ export class Scope {
   }
 
   addCleanup(cleanup: () => void): void {
-    if (this.cleanups) this.cleanups.push(cleanup)
-    else this.cleanups = [cleanup]
+    ;(this.#cleanups ??= []).push(cleanup)
   }
 
   /**
@@ -48,7 +47,7 @@ export class Scope {
 
   dispose(): void {
     if (this.isDisposed) return
-    this.detach()
+    this.#detach()
     this.endLifetime()
   }
 
@@ -57,18 +56,18 @@ export class Scope {
     let child = this.firstChild
     this.firstChild = undefined
     while (child) {
-      const { next } = child
+      const next: Scope | undefined = child.#next
       // No need to detach: the whole list of children is going away.
       child.endLifetime()
       child = next
     }
 
-    const { cleanups } = this
+    const cleanups = this.#cleanups
     if (!cleanups) return
-    this.cleanups = undefined
-    for (let i = cleanups.length - 1; i >= 0; i--) {
+    this.#cleanups = undefined
+    while (cleanups.length) {
       try {
-        cleanups[i]!()
+        cleanups.pop()!()
       } catch (error) {
         // A failing cleanup must not prevent the others from running.
         reportError(error)
@@ -83,13 +82,15 @@ export class Scope {
     this.clear()
   }
 
-  private detach(): void {
-    const { parent, previous, next } = this
-    if (previous) previous.next = next
+  #detach(): void {
+    const { parent } = this
+    const previous = this.#previous
+    const next = this.#next
+    if (previous) previous.#next = next
     else if (parent?.firstChild === this) parent.firstChild = next
-    if (next) next.previous = previous
-    this.previous = undefined
-    this.next = undefined
+    if (next) next.#previous = previous
+    this.#previous = undefined
+    this.#next = undefined
   }
 }
 
