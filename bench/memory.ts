@@ -6,6 +6,13 @@ import type { Browser } from 'playwright'
  * or JIT compilation. Repeat under the same Chromium version before investigating.
  */
 export async function reportMemory(browser: Browser, url: string, variants: string[]): Promise<void> {
+  for (const mode of ['rows', 'mount']) {
+    console.log(`\n#### ${mode === 'mount' ? 'Whole table mount and unmount' : 'Row creation and removal'}\n`)
+    await sample(browser, mode === 'mount' ? url + '?mount' : url, variants)
+  }
+}
+
+async function sample(browser: Browser, url: string, variants: string[]): Promise<void> {
   console.log('| Variant | Cycles | JS heap bytes | DOM nodes | Listeners | Documents |')
   console.log('| --- | ---: | ---: | ---: | ---: | ---: |')
   for (const variant of variants) {

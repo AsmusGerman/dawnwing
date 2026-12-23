@@ -67,7 +67,8 @@ const Table = component(() => {
     </table>
   )
 })
-mount(Table, document.body)
+const measureMount = location.search === '?mount'
+if (!measureMount) mount(Table, document.body)
 
 let nextId = 1
 const create = (length: number): Row[] => Array.from({ length }, () => ({ id: nextId, label: `row ${nextId++}` }))
@@ -137,7 +138,27 @@ function measure(): Record<string, number> {
   return results
 }
 
-for (let i = 0; i < 3; i++) measure()
+if (!measureMount) {
+  for (let i = 0; i < 3; i++) measure()
+}
+
+function mountCycle(): void {
+  const target = document.createElement('div')
+  document.body.appendChild(target)
+  try {
+    rows.set(create(1000))
+    const unmount = mount(Table, target)
+    flush()
+    if (target.querySelectorAll('tbody tr').length !== 1000) throw new Error('Rows missing after mount')
+    unmount()
+    // A disposed table must stay empty even when its source changes again.
+    update(() => create(1))
+    update(() => [])
+    if (target.hasChildNodes()) throw new Error('Table content or anchors remain after unmount')
+  } finally {
+    target.remove()
+  }
+}
 function cycle(): void {
   update(() => create(1000))
   if (document.querySelectorAll('tbody tr').length !== 1000) throw new Error('Rows missing after create')
@@ -145,4 +166,4 @@ function cycle(): void {
   if (document.querySelector('tbody tr')) throw new Error('Rows remain after clear')
 }
 
-Object.assign(window, { measure, cycle })
+Object.assign(window, { measure, cycle: measureMount ? mountCycle : cycle })
