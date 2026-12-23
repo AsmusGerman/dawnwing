@@ -38,6 +38,8 @@ let readCycle = 0
 let runningReactions = 0
 /** Goes up with every change to any signal. */
 let changes = 0
+/** Whether a computed is letting go of others, and may ask them again later. */
+let isResting = false
 
 const { link, unlink, propagate, checkDirty, shallowPropagate } = createReactiveSystem({
   update: (node: GraphNode) => node.refresh?.() ?? false,
@@ -165,10 +167,10 @@ export class Computed<T> extends Readable<T> implements GraphNode {
   }
 
   unwatched(): void {
-    if (this.flags & (DIRTY | PENDING)) {
-      dropAllDependencies(this)
-      this.flags = MUTABLE | DIRTY
-    } else this.rest()
+    if (isResting && !(this.flags & (DIRTY | PENDING))) return this.rest()
+    if (!this.deps) return
+    dropAllDependencies(this)
+    this.flags = MUTABLE | DIRTY
   }
 
   /**
@@ -183,7 +185,10 @@ export class Computed<T> extends Readable<T> implements GraphNode {
       this.memories.push({ source, value: source.value })
     }
     this.restedAt = changes
+    const wasResting = isResting
+    isResting = true
     dropAllDependencies(this)
+    isResting = wasResting
   }
 
   /** Returns whether the value is still right. If someone listens now, it follows its signals again. */

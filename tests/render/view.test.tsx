@@ -256,3 +256,50 @@ test('rowsThatStay finds a longest increasing run', () => {
     expect(values).not.toContain(-1)
   }
 })
+
+describe('rows with plain content between the tags', () => {
+  test('need no markers when the content is one element that stays', () => {
+    const items = signal(['a', 'b'])
+    const { find } = render(() => {
+      const Rows = view(() => items.get(), (item) => item)
+      return <ul><Rows><li>x</li></Rows></ul>
+    })
+    expect(find('ul').childNodes.length).toBe(2)
+  })
+
+  test('move and disappear as a whole when the content can change', () => {
+    const items = signal(['a', 'b', 'c'])
+    const isWide = signal(false)
+    const { find, text } = render(() => {
+      const Rows = view(() => items.get(), (item) => item)
+      return <ul><Rows>{(item) => (isWide.get() ? [item.get(), '1', '2 '] : <b>{item.get()} </b>)}</Rows>end</ul>
+    })
+    isWide.set(true)
+    flush()
+    items.set(['c', 'a', 'b'])
+    flush()
+    expect(text()).toBe('c12 a12 b12 end')
+    items.set(['b'])
+    flush()
+    expect(text()).toBe('b12 end')
+    items.set([])
+    flush()
+    expect(find('ul').textContent).toBe('end')
+  })
+
+  test('leave nothing behind when they fail halfway', () => {
+    const errors = captureReportedErrors()
+    const isShown = signal(false)
+    const Broken = component(() => {
+      throw new Error('broken')
+    })
+    const { find } = render(() => {
+      const Rows = view(() => (isShown.get() ? [1] : []))
+      return <ul><Rows><b>half</b><Broken /></Rows>end</ul>
+    })
+    const before = find('ul').childNodes.length
+    isShown.set(true)
+    flush()
+    expect([errors, find('ul').textContent, find('ul').childNodes.length]).toEqual([['broken'], 'end', before])
+  })
+})

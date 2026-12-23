@@ -39,9 +39,9 @@ function isSingleNode(value: Renderable): value is Node {
  * One position in the page whose content changes. It holds `first` to `last`: usually a single
  * node, or two anchors with the content between them when there can be several.
  */
-class Slot extends Effect {
-  private first: Node | null = null
-  private last: Node | null = null
+export class Slot extends Effect {
+  first: Node | null = null
+  last: Node | null = null
   private showsText = true
 
   constructor(
@@ -58,6 +58,11 @@ class Slot extends Effect {
     if (isEmpty(value)) this.showText('')
     else if (typeof value === 'object' || typeof value === 'function') this.showContent(value)
     else this.showText(String(value))
+  }
+
+  /** Removes what it shows, also when that is only half there after an error. */
+  remove(): void {
+    if (this.first && this.last) removeRange(this.first, this.last)
   }
 
   private showText(text: string): void {
