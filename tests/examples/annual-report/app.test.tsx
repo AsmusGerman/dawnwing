@@ -121,11 +121,13 @@ test('a circle is named, and the report does not show wrong numbers', () => {
 test('copies formulas, and pastes from other programs', () => {
   const { press, select, grid, cell } = open()
   const clipboard = (type: 'copy' | 'paste', text = '') => {
-    const clipboardData = new DataTransfer()
-    clipboardData.setData('text/plain', text)
-    grid.dispatchEvent(new ClipboardEvent(type, { clipboardData, bubbles: true, cancelable: true }))
+    const event = new ClipboardEvent(type, { bubbles: true, cancelable: true })
+    // Browsers do not agree on what a script may do with a clipboard that it made itself.
+    const clipboardData = { getData: () => text, setData: (_: string, copied: string) => (text = copied) }
+    Object.defineProperty(event, 'clipboardData', { value: clipboardData })
+    grid.dispatchEvent(event)
     flush()
-    return clipboardData.getData('text/plain')
+    return text
   }
   press('Sales')
   select('B6')
