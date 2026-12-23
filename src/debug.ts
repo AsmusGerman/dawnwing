@@ -1,6 +1,7 @@
+import { directDependencies } from './signals/dependencies'
 import { Effect } from './lifetime/effect'
 import { requireScope } from './lifetime/scope'
-import { untracked } from './signals/signals'
+import { Computed, untracked } from './signals/signals'
 
 export type TraceEvent =
   | { type: 'invalidate' | 'dispose' }
@@ -25,9 +26,7 @@ class TracedEffect extends Effect {
     reaction.start = () => {
       start()
       if (this.isDisposed) return
-      const dependencies: object[] = []
-      for (let edge = reaction.deps; edge; edge = edge.nextDep) dependencies.push(edge.dep)
-      this.emit({ type: 'run', dependencies })
+      this.emit({ type: 'run', dependencies: directDependencies(reaction) })
     }
   }
 
@@ -47,4 +46,34 @@ class TracedEffect extends Effect {
       reportError(error)
     }
   }
+}
+
+/** Capture during the run event, before another update can change the graph. */
+export function dependencyDiagram(
+  event: Extract<TraceEvent, { type: 'run' }>,
+  names?: ReadonlyMap<object, string>,
+): string {
+  const lines = ['flowchart LR', '  effect["Effect"]']
+  const ids = new Map<object, string>()
+  const edges = new Set<string>()
+  const pending: object[] = []
+  function connect(source: object, target: string): void {
+    let id = ids.get(source)
+    if (!id) {
+      id = 'n' + ids.size
+      ids.set(source, id)
+      pending.push(source)
+      const name = names?.get(source)?.replace(/[^a-zA-Z0-9 _.-]/g, '_').slice(0, 80)
+      const kind = source instanceof Computed ? 'Computed' : 'Source'
+      lines.push(`  ${id}["${name || kind + ' ' + ids.size}"]`)
+    }
+    edges.add(`  ${id} --> ${target}`)
+  }
+  for (const source of event.dependencies) connect(source, 'effect')
+  // Only inspect local computed links. Never evaluate getters or cross a relay.
+  for (const node of pending) {
+    if (!(node instanceof Computed)) continue
+    for (const source of directDependencies(node)) connect(source, ids.get(node)!)
+  }
+  return [...lines, ...edges].join('\n')
 }
