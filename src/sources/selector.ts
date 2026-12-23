@@ -1,5 +1,5 @@
 import { effect } from '../lifetime/effect'
-import { State, untracked } from '../signals/signals'
+import { isTracking, State, untracked } from '../signals/signals'
 
 /** Whether one key is the selected one. Forgotten when nobody reads it any more. */
 class IsSelected<K> extends State<boolean> {
@@ -12,7 +12,9 @@ class IsSelected<K> extends State<boolean> {
   }
 
   unwatched(): void {
-    this.known.delete(this.key)
+    if (this.known.get(this.key) === this) this.known.delete(this.key)
+    // A computed may remember this answer. It must not trust it: nobody updates it any more.
+    this.set(undefined as never)
   }
 }
 
@@ -39,6 +41,8 @@ export function selector<K>(read: () => K): (key: K) => boolean {
   })
 
   return (key) => {
+    // Nobody will be told about changes, so there is nothing to keep.
+    if (!isTracking()) return Object.is(key, read())
     let answer = known.get(key)
     if (!answer) known.set(key, (answer = new IsSelected(known, key, Object.is(key, selected))))
     return answer.get()

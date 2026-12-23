@@ -1,5 +1,5 @@
-import { describe, expect, expectTypeOf, test } from 'vitest'
-import { component, each, effect, flush, match, onCleanup, selector, signal, view, when, type ReadonlySignal } from '../../src'
+import { describe, expect, expectTypeOf, onTestFinished, test, vi } from 'vitest'
+import { component, computed, each, effect, flush, match, onCleanup, selector, signal, view, when, type ReadonlySignal } from '../../src'
 import { render } from '../helpers'
 
 describe('each', () => {
@@ -83,7 +83,69 @@ describe('match', () => {
   })
 })
 
+describe('what a source reads', () => {
+  test('is calculated once per change, however many of its views are shown', () => {
+    const value = signal('a')
+    const runs = { each: 0, when: 0, match: 0 }
+    render(() => {
+      const list = each(() => (runs.each++, [value.get()]), (item) => item)
+      const some = when(() => (runs.when++, value.get()))
+      const one = match(() => (runs.match++, value.get()), 'a', 'b', 'c')
+      return [<list.items>x</list.items>, <list.empty>x</list.empty>, <some.yes>x</some.yes>, <some.no>x</some.no>, <one.a />, <one.b />]
+    })
+    expect(runs).toEqual({ each: 1, when: 1, match: 1 })
+    value.set('b')
+    flush()
+    expect(runs).toEqual({ each: 2, when: 2, match: 2 })
+  })
+
+  test('may be the same array with other items, when another signal says that it changed', () => {
+    const items = ['a']
+    const version = signal(1)
+    const { text } = render(() => {
+      const list = each(() => (version.get(), items), (item) => item)
+      return <list.items>{(item) => item.get()}</list.items>
+    })
+    items.push('b')
+    version.set(2)
+    flush()
+    expect(text()).toBe('ab')
+  })
+})
+
 describe('selector', () => {
+  test('answers outside of the page too: at once, and without remembering the key', () => {
+    const selected = signal(1)
+    let isSelected!: (key: number) => boolean
+    render(() => void (isSelected = selector(() => selected.get())))
+    const remember = vi.spyOn(Map.prototype, 'set')
+    onTestFinished(() => remember.mockRestore())
+    expect([isSelected(1), isSelected(2)]).toEqual([true, false])
+    selected.set(2)
+    expect([isSelected(1), isSelected(2)]).toEqual([false, true])
+    expect(remember).not.toHaveBeenCalled()
+  })
+
+  test('is right inside a computed that nothing watches', () => {
+    const selected = signal(1)
+    let isSelected!: (key: number) => boolean
+    render(() => void (isSelected = selector(() => selected.get())))
+    const label = computed(() => (isSelected(2) ? 'on' : 'off'))
+    expect(label.get()).toBe('off')
+    selected.set(2)
+    flush()
+    expect(label.get()).toBe('on')
+
+    // And keeps following when it is shown later.
+    const { text } = render(() => <p>{label.get()}</p>)
+    selected.set(3)
+    flush()
+    expect(text()).toBe('off')
+    selected.set(2)
+    flush()
+    expect(text()).toBe('on')
+  })
+
   test('updates only the two rows that change', () => {
     const selected = signal(1)
     const numbers = signal(Array.from({ length: 50 }, (_, i) => i))

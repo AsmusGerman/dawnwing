@@ -29,7 +29,8 @@ const found = each(
 </products.data>
 ```
 
-Typing in the filter does not load again: only the first function of `resource` decides that.
+Typing in the filter does not load again: only the first function of `resource` decides that, and only
+when what it returns is different. To load again with the same input, call `refetch()`.
 
 ## When a part of the page breaks
 

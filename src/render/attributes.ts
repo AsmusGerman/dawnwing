@@ -69,9 +69,9 @@ export function style(
   if (typeof previous === 'string') element.style.cssText = ''
 
   const next: Record<string, unknown> = value ?? {}
-  const before = typeof previous === 'object' ? previous : {}
+  const before: Record<string, unknown> = typeof previous === 'object' ? previous : {}
   for (const name of Object.keys(before)) if (!(name in next)) setStyleProperty(element, name, null)
-  for (const name of Object.keys(next)) setStyleProperty(element, name, next[name])
+  for (const name of Object.keys(next)) if (next[name] !== before[name]) setStyleProperty(element, name, next[name])
   return { ...value }
 }
 

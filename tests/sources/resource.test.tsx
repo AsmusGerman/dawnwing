@@ -144,3 +144,17 @@ test('feeds a list, which can be filtered without loading again', async () => {
   expect(text()).toBe('no match')
   expect(loads).toBe(1)
 })
+
+test('does not load again when its input stays the same', async () => {
+  const user = signal({ id: 1, name: 'Ana' })
+  const { requests, load } = createServer()
+  const { source } = showStates(() => resource(() => user.get().id, load))
+  user.set({ id: 1, name: 'Beto' })
+  flush()
+  expect(requests.length).toBe(1)
+  source().refetch()
+  flush()
+  user.set({ id: 2, name: 'Caro' })
+  flush()
+  expect(requests.map((request) => request.input)).toEqual([1, 1, 2])
+})

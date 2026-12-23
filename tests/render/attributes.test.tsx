@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { component, flush, forwardProps, signal } from '../../src'
+import { component, flush, forwardProps, signal, type Renderable } from '../../src'
 import { render } from '../helpers'
 
 describe('attributes', () => {
@@ -122,5 +122,53 @@ describe('spread', () => {
     expect(find('p').textContent).toBe('two')
     button.click()
     expect(clicks).toEqual(['two'])
+  })
+
+  test('a change to one prop leaves the others alone', () => {
+    const title = signal('one')
+    const Box = component<{ title: string; lang: string; style: string; onClick: () => void; children?: Renderable }>(
+      (props) => <div {...forwardProps(props)} />,
+    )
+    const { find } = render(() => (
+      <Box title={title.get()} lang="es" style="color: red" onClick={() => {}}>
+        <input />
+      </Box>
+    ))
+    const box = find('div')
+    const input = find('input')
+    const touched = vi.spyOn(box, 'addEventListener')
+    const observer = new MutationObserver(() => {})
+    observer.observe(box, { attributes: true, childList: true, subtree: true })
+    title.set('two')
+    flush()
+    expect(observer.takeRecords().map((record) => record.attributeName)).toEqual(['title'])
+    expect(touched).not.toHaveBeenCalled()
+    // What the user typed in it would be lost with a new one.
+    expect(find('input')).toBe(input)
+  })
+
+  test('replaces a listener, and removes one that is gone', () => {
+    const seen: string[] = []
+    const props = signal<{ onClick?: () => void }>({ onClick: () => seen.push('first') })
+    const { find } = render(() => <button {...props.get()} />)
+    find('button').click()
+    props.set({ onClick: () => seen.push('second') })
+    flush()
+    find('button').click()
+    props.set({})
+    flush()
+    find('button').click()
+    expect(seen).toEqual(['first', 'second'])
+  })
+
+  test('children that appear and disappear', () => {
+    const props = signal<{ children?: string }>({})
+    const { find } = render(() => <p {...props.get()} />)
+    props.set({ children: 'here' })
+    flush()
+    expect(find('p').textContent).toBe('here')
+    props.set({})
+    flush()
+    expect(find('p').textContent).toBe('')
   })
 })
