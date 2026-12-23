@@ -189,7 +189,10 @@ And in `tsconfig.json`, under `compilerOptions`:
 - [Forms](docs/forms.md)
 - [Doctor](docs/doctor.md)
 - [Use Dawnwing in any page](docs/elements.md)
-- [The shop example](examples/shop): pages, search, a cart and a checkout form
+- Examples, which you start with `bun run example shop`, or another name:
+  - [shop](examples/shop): pages, search, a cart and a checkout form
+  - [annual-report](examples/annual-report): a spreadsheet with formulas and undo, and a report whose text
+    and charts follow each cell
 - [Design](docs/design.md): the ideas behind Dawnwing, and why it is the way it is
 - [Contributing](CONTRIBUTING.md)
 
