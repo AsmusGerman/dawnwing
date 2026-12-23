@@ -41,8 +41,9 @@ this by passing you the value that exists.
 **Updates are deferred to a microtask.** Several changes in a row cause one update. `flush()`
 applies pending updates immediately, for tests and for measuring layout.
 
-**The signal engine is replaceable.** `src/signals/` is the only folder that knows about
-`alien-signals`. If signals become part of JavaScript, only that folder changes.
+**Keep the current signal engine.** Dawnwing owns scheduling and observable behavior.
+The graph algorithm comes from `alien-signals/system`. A replacement must also preserve
+lifetime and debugger behavior. See the [signal engine decision](signal-engine.md).
 
 **Copies of Dawnwing get along.** Widgets that were built apart each bring their own copy, and may be
 on the same page. A signal of one works in the other: in effects, computeds, props and content. The
