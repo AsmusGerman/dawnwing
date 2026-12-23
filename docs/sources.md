@@ -95,3 +95,26 @@ const network = connection()
 
 <network.down>You are offline. Changes are saved on this device.</network.down>
 ```
+
+## Switch on a value
+
+Keep `when(read)` for truthiness and `match(read, 'info', 'reviews')` for direct string keys.
+Pass a string or numeric enum to `when` for named branches, including a zero-valued case.
+
+```tsx
+enum Phase { Idle, Saving, Done }
+const phase = signal<Phase>(Phase.Idle)
+const screen = when(() => phase.get(), Phase)
+
+return <>
+  <screen.Idle><Editor /></screen.Idle>
+  <screen.Saving>Saving…</screen.Saving>
+  <screen.Done>Saved</screen.Done>
+</>
+```
+
+For a literal union, use a map such as `when(() => status.get(), { Ready: 'idle', Busy: 'in-progress' })`.
+Render `<screen.Ready>` and `<screen.Busy>` with the corresponding result.
+Cases compare by strict equality and share a computed read. Omitted values render nothing.
+Give each branch a distinct value to show only one at a time. Aliases with the same value activate together.
+Use a normal enum, since a const enum has no runtime object.

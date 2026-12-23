@@ -21,8 +21,20 @@ export interface When<T> {
  * <session.no><Login /></session.no>
  * ```
  */
-export function when<T>(read: () => T): When<T> {
+export function when<T>(read: () => T): When<T>
+/** Switch on an enum or a map of case names to values. */
+export function when<T extends string | number, const Cases extends Record<keyof Cases, NoInfer<T>>>(
+  read: () => T,
+  cases: Cases,
+): { readonly [K in keyof Cases]: View<true> }
+export function when<T>(read: () => T, cases?: object): When<T> | Record<string, View<true>> {
   const answer = computed(read)
+  if (cases) {
+    // Numeric enums include reverse mappings. Only expose the named members.
+    return Object.fromEntries(Object.entries(cases)
+      .filter(([name, value]) => typeof value !== 'string' || (cases as Record<string, unknown>)[value] !== +name)
+      .map(([name, value]) => [name, view(() => shownIf(answer.get() === value))]))
+  }
   return {
     yes: view(() => {
       const value = answer.get()
