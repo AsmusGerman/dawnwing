@@ -5,6 +5,7 @@ export default defineConfig([
     // What runs in the page. One build, so that every entry shares the same signals.
     entry: {
       index: 'src/index.ts',
+      debug: 'src/debug.ts',
       router: 'src/router/index.ts',
       form: 'src/form/index.ts',
       runtime: 'src/render/runtime.ts',

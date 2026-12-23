@@ -9,7 +9,7 @@ import { enterScope, leaveScope, requireScope, Scope } from './scope'
  * dynamic piece of DOM.
  */
 export abstract class Effect extends Scope {
-  private readonly reaction = new Reaction(this)
+  protected readonly reaction = new Reaction(this)
 
   protected abstract execute(): void
 
