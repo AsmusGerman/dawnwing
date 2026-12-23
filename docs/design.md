@@ -50,6 +50,14 @@ copies share only who is reading now, so they may have different versions. Every
 apart: context does not cross over, a component is used through `mount` or `defineElement`, and
 `flush` only applies the updates of its own copy.
 
+**Reading across copies.** A direct signal read sees a write immediately. A computed in a
+different copy with an active subscriber can still return its cached value until the writing
+copy runs its relay. Flushing only the reading copy cannot advance that relay. For one hop,
+flush the writer and then the reader in deterministic tests. In applications, let the queues
+settle or keep derivations that require synchronous reads in the same copy as their inputs.
+Longer chains can take multiple microtasks. The bridge assumes both copies implement the
+same reader and watch protocol.
+
 **Components are functions, not registered tag names.** They are typed, tree-shakeable and
 cannot collide with HTML elements. A wrapper turns one into a custom element when a plain HTML
 page needs it.

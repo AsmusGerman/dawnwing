@@ -352,6 +352,19 @@ describe('fields', () => {
   })
 })
 
+test('a late rejection belongs to the submitted email', async () => {
+  const { requests, send, email, text } = openContact()
+  fill(email, 'first@example.com')
+  send()
+  fill(email, 'second@example.com')
+  requests[0]!.fail(new InvalidFields({ email: 'Already taken' }))
+  await settle()
+  expect(text()).not.toContain('Already taken')
+  expect(email.hasAttribute('aria-invalid')).toBe(false)
+  send()
+  expect(requests[1]!.values).toMatchObject({ email: 'second@example.com' })
+})
+
 test('a retained form releases its handlers on unmount', () => {
   const { find, unmount } = openContact()
   const element = find<HTMLFormElement>('form')

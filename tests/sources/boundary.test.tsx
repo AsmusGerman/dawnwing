@@ -215,3 +215,23 @@ test('without a boundary, errors still go to the page', () => {
   flush()
   expect(errors.sort()).toEqual(['effect', 'mount'])
 })
+
+test('a throwing reporter cannot skip unrelated updates', () => {
+  const errors = captureReportedErrors()
+  const broken = signal(false)
+  const Child = component(() => {
+    effect(() => {
+      if (broken.get()) throw new Error('child')
+    })
+    return null
+  })
+  const { text } = render(() => {
+    const part = boundary({ onError: () => { throw new Error('reporter') } })
+    return [<part.content><Child /></part.content>, <part.failed>fallback</part.failed>,
+      <span>{broken.get() ? 'updated' : 'initial'}</span>]
+  })
+  broken.set(true)
+  flush()
+  expect(errors).toContain('reporter')
+  expect(text()).toBe('fallbackupdated')
+})

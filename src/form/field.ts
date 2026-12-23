@@ -104,8 +104,8 @@ export class FormField<T> extends State<T> implements Field<T> {
     return this.isDone.get() || this.wasTried.get() ? this.message() : undefined
   }
 
-  reject(message: string): void {
-    this.rejection.set({ value: this.get(), message })
+  reject(message: string, value: T): void {
+    this.rejection.set({ value, message })
   }
 
   isChanged(): boolean {
