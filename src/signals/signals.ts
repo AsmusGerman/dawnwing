@@ -219,7 +219,8 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
   }
 
   refresh(): boolean {
-    const { value, failed } = this
+    const value = this.value
+    const failed = this.#failed
     const outerReader = tracking.reader
     tracking.reader = this
     this.depsTail = undefined
