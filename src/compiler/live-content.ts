@@ -65,7 +65,27 @@ function live(expression: t.Expression): t.Expression {
     const items = expression.elements.map((item) => (t.isExpression(item) ? live(item) : item))
     return t.arrayExpression(items)
   }
+  if (t.isTemplateLiteral(expression)) return foldTemplate(expression) ?? wrap(expression)
   if (!mayReadSignals(expression)) return expression
+  return wrap(expression)
+}
+
+// Never evaluate calls, bindings, or objects whose coercion can read a signal.
+function foldTemplate(template: t.TemplateLiteral): t.StringLiteral | undefined {
+  let text = template.quasis[0]!.value.cooked
+  if (text == null) return
+  for (const [i, part] of template.expressions.entries()) {
+    const tail = template.quasis[i + 1]!.value.cooked
+    if (tail == null) return
+    if (t.isNullLiteral(part)) text += 'null'
+    else if (t.isStringLiteral(part) || t.isNumericLiteral(part) || t.isBooleanLiteral(part)) text += String(part.value)
+    else return
+    text += tail
+  }
+  return t.stringLiteral(text)
+}
+
+function wrap(expression: t.Expression): t.Expression {
   return t.jsxFragment(t.jsxOpeningFragment(), t.jsxClosingFragment(), [t.jsxExpressionContainer(expression)])
 }
 
