@@ -18,7 +18,9 @@ export function mount(App: Component, target: Element, setup?: () => void): () =
 
   const unmount = () => {
     scope.dispose()
-    removeRange(start, end)
+    // Cleanup can add siblings, so check both anchors after disposing the scope.
+    if (target.firstChild === start && target.lastChild === end) target.textContent = ''
+    else removeRange(start, end)
   }
 
   try {
