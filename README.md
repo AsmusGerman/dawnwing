@@ -5,7 +5,8 @@
 </div>
 
 Dawnwing is a small UI library for TypeScript, built on signals. There is no virtual DOM: when a value
-changes, only the parts of the page that read it update.
+changes, only the parts of the page that read it update. A small widget needs about 4 kB of it, and all of
+it is less than 9 kB, compressed.
 
 What makes it different is the **source**. A list can be full or empty. Data can be loading, ready or
 broken. You describe those states once, and place each one wherever your layout needs it:
@@ -56,7 +57,7 @@ You did not write any of that.
 | Source | Its states | For |
 |---|---|---|
 | `each` | `items`, `empty` | Lists |
-| `when` | `yes`, `no`, or one per case | Conditions, or one of several |
+| `when` | `yes` and `no`, or one per case | Conditions, or one of several |
 | `resource` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
 | `boundary` | `content`, `failed` | A part that may break |
 
@@ -65,6 +66,27 @@ whether a form was sent.
 
 They are all built on one function, `view`, and so are the ones you write yourself.
 The [guide to sources](docs/sources.md) shows how.
+
+## Choose what to show
+
+`when` asks yes or no. With a second argument, it shows one of several:
+
+```tsx
+type Upload =
+  | { type: 'waiting' }
+  | { type: 'sending'; percent: number }
+  | { type: 'broken'; reason: string }
+
+const upload = signal<Upload>({ type: 'waiting' })
+const step = when(() => upload.get(), 'type')
+
+<step.waiting>Choose a file</step.waiting>
+<step.sending>{(now) => <progress max="100" value={now.get().percent} />}</step.sending>
+<step.broken>{(problem) => <p role="alert">{problem.get().reason}</p>}</step.broken>
+```
+
+Each view gets its own kind of data, so TypeScript knows that `percent` is there. It also takes a list of
+values or an enum: see [Choose with `when`](docs/sources.md#choose-with-when).
 
 ## Components
 
@@ -146,8 +168,16 @@ src/Orders.tsx:12:18  forgotten-state
   "orders" can fail, but its error is not shown anywhere.
 ```
 
+Or a member of an enum that you forgot:
+
+```text
+src/Editor.tsx:9:17  forgotten-state
+  "screen" has the case "Failed", but it is not shown anywhere.
+```
+
 You see the same while you develop, in the output of Vite. All checks are in
-[the doctor's guide](docs/doctor.md).
+[the doctor's guide](docs/doctor.md). To see why an effect ran, and what it read, there is
+[`dawnwing/debug`](docs/debug.md).
 
 ## Setup
 
@@ -187,6 +217,7 @@ Feedback on the alpha comes first, because it decides the order of the rest. See
 - [Router](docs/router.md)
 - [Forms](docs/forms.md)
 - [Doctor](docs/doctor.md)
+- [Debug an effect](docs/debug.md)
 - [Use Dawnwing in any page](docs/elements.md)
 - [The shop example](examples/shop): pages, search, a cart and a checkout form
 - [Design](docs/design.md): the ideas behind Dawnwing, and why it is the way it is
