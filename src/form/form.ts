@@ -141,15 +141,21 @@ export function form<Values extends object, Result>(
 
   function bind(element: HTMLFormElement): void {
     // The browser still checks the values, but leaves showing the messages to us.
+    const previous = element.noValidate
+    const events = new AbortController()
+    onCleanup(() => {
+      events.abort()
+      element.noValidate = previous
+    })
     element.noValidate = true
     element.addEventListener('submit', (event) => {
       event.preventDefault()
       void submit()
-    })
+    }, { signal: events.signal })
     element.addEventListener('reset', (event) => {
       event.preventDefault()
       reset()
-    })
+    }, { signal: events.signal })
   }
 
   onCleanup(() => sending.abort())
