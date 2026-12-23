@@ -7,7 +7,7 @@ function compile(source: string, dom = false) {
   return transformSync(source, {
     babelrc: false,
     configFile: false,
-    parserOpts: { plugins: ['jsx'] },
+    parserOpts: { plugins: ['jsx', 'typescript'] },
     plugins: dom ? [liveContent, [jsxCompiler, { moduleName: 'dawnwing/runtime', generate: 'dom' }]] : [liveContent],
   })!.code!
 }
@@ -28,4 +28,11 @@ test('retain expressions when reads, escaping or prop semantics matter', () => {
     '<x-panel title={`x`} />',
     '<input value={`x`} />',
   ]) expect(compile(jsx)).toContain('`')
+})
+
+test('typed literal text, attributes and inline handlers compile like the unwrapped forms', () => {
+  const typed = '<button title={"save" as const} onClick={(() => save()) satisfies Handler}>{42 as const}</button>'
+  const plain = '<button title={"save"} onClick={() => save()}>{42}</button>'
+  expect(compile(typed, true)).toEqual(compile(plain, true))
+  expect(compile('<button onClick={getHandler() as Handler} />')).toContain('getHandler() as Handler')
 })
