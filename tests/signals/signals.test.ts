@@ -304,3 +304,26 @@ test('unobserved snapshots compare all slots and rebuild dynamic links when obse
   expect(seen).toEqual([[-0, -0], [0, 0]])
   stop()
 })
+
+test('consecutive reads observe intervening writes and follow the current branch', () => {
+  const branch = signal(true)
+  const a = signal(1)
+  const b = signal(10)
+  const log: number[] = []
+  const stop = watch(() => {
+    const source = branch.get() ? a : b
+    log.push(source.get() + source.get())
+  })
+  a.set(2)
+  flush()
+  branch.set(false)
+  flush()
+  a.set(3)
+  flush()
+  b.set(12)
+  flush()
+  stop()
+  b.set(15)
+  flush()
+  expect(log).toEqual([2, 4, 20, 24])
+})
