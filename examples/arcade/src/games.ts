@@ -1,12 +1,16 @@
 import type { Component } from 'dawnwing'
 import { defineRoutes } from 'dawnwing/router'
 
-export const routes = defineRoutes({
-  home: '/',
-  plane: '/paper-plane',
-  pool: '/tide-pool',
-  shift: '/night-shift',
-})
+export const routes = defineRoutes(
+  {
+    home: '/',
+    plane: '/paper-plane',
+    pool: '/tide-pool',
+    shift: '/night-shift',
+  },
+  // The arcade can be a part of a larger site.
+  { base: import.meta.env.BASE_URL },
+)
 
 export interface Game {
   name: string

@@ -1,7 +1,7 @@
 [
-  { "id": 1, "name": "Apple", "kind": "fresh", "price": 1.29, "description": "Crisp and sweet Fuji apple", "image": "/products/apple.svg" },
-  { "id": 2, "name": "Bread", "kind": "bakery", "price": 3.49, "description": "Artisan sourdough loaf", "image": "/products/bread.svg" },
-  { "id": 3, "name": "Milk", "kind": "fresh", "price": 2.99, "description": "Organic whole milk, 1 gallon", "image": "/products/milk.svg" },
-  { "id": 4, "name": "Cheese", "kind": "fresh", "price": 5.79, "description": "Aged cheddar, 200 g block", "image": "/products/cheese.svg" },
-  { "id": 5, "name": "Coffee", "kind": "pantry", "price": 12.99, "description": "Single-origin dark roast beans", "image": "/products/coffee.svg" }
+  { "id": 1, "name": "Apple", "kind": "fresh", "price": 1.29, "description": "Crisp and sweet Fuji apple", "image": "products/apple.svg" },
+  { "id": 2, "name": "Bread", "kind": "bakery", "price": 3.49, "description": "Artisan sourdough loaf", "image": "products/bread.svg" },
+  { "id": 3, "name": "Milk", "kind": "fresh", "price": 2.99, "description": "Organic whole milk, 1 gallon", "image": "products/milk.svg" },
+  { "id": 4, "name": "Cheese", "kind": "fresh", "price": 5.79, "description": "Aged cheddar, 200 g block", "image": "products/cheese.svg" },
+  { "id": 5, "name": "Coffee", "kind": "pantry", "price": 12.99, "description": "Single-origin dark roast beans", "image": "products/coffee.svg" }
 ]

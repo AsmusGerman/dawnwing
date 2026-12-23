@@ -16,6 +16,7 @@ Other commands:
 | Command | What it does |
 |---|---|
 | `bun run example shop` | Opens an example from `examples/`, with the library built from here |
+| `bun run site` | Opens the site in `site/`: the start page, and each example next to its code |
 | `bun run bench` | Measures speed. Add `--base <folder>` to compare with another copy of Dawnwing |
 | `bun run trial` | Makes `dawnwing-trial.zip`, for people who try Dawnwing before it is published |
 | `bun run check:create` | Makes, checks and builds a new project of each kind, with the library built from here |
@@ -41,6 +42,15 @@ They are examples too: people learn from them, so keep them small. To try one wi
 bun run build && bun pm pack --filename /tmp/dawnwing.tgz
 node create/dist/index.js /tmp/my-app --app --library file:/tmp/dawnwing.tgz
 ```
+
+## Change the site
+
+`bun run site:build` makes `site/dist`: plain files for any web server. If the site is not at the root of its
+address, say so with `BASE=/dawnwing/ bun run site:build`.
+
+When an example looks different, take its picture again with `bun run site:pictures`, after a build. The notes
+next to the code are in `site/src/examples/examples.model.ts`, and a test checks that each one still finds
+its line.
 
 ## Add a check to the doctor
 

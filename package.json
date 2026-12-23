@@ -64,7 +64,8 @@
     "access": "public"
   },
   "workspaces": [
-    "examples/*"
+    "examples/*",
+    "site"
   ],
   "bin": {
     "dawnwing": "dist/cli.js"
@@ -80,6 +81,9 @@
     "check:create": "scripts/check-create.sh",
     "trial": "scripts/make-trial.sh",
     "example": "scripts/example.sh",
+    "site": "scripts/site.sh dev",
+    "site:build": "scripts/site.sh",
+    "site:pictures": "bun site/build/pictures.ts",
     "bench": "bun bench/compare.ts",
     "prepublishOnly": "bun run check:package"
   },

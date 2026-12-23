@@ -1,0 +1,142 @@
+:scope {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 11rem minmax(0, 1fr);
+  height: 100%;
+  color: var(--code-foreground);
+}
+
+.message {
+  grid-column: 1 / -1;
+  padding: 1.25rem;
+}
+
+.intro {
+  grid-column: 1 / -1;
+  padding: 1.1rem 1.25rem 1.25rem;
+  border-bottom: 1px solid #263246;
+}
+
+p {
+  margin: 0;
+}
+
+.intro p {
+  max-width: 60ch;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+ul {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+li span {
+  display: block;
+  color: #a9b7ca;
+}
+
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--wing);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+ul button,
+.message button {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--dawn);
+  outline-offset: -2px;
+}
+
+nav {
+  overflow: auto;
+  padding: 0.9rem 0;
+  border-right: 1px solid #263246;
+  font: 0.8125rem/1.4 var(--mono);
+}
+
+.folder {
+  margin-bottom: 0.8rem;
+}
+
+.folder b {
+  display: block;
+  padding: 0.15rem 1.25rem;
+  color: #a9b7ca;
+  font-weight: 400;
+}
+
+.folder button {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.22rem 0.5rem 0.22rem 1.25rem;
+  color: var(--code-foreground);
+  overflow-wrap: anywhere;
+}
+
+.folder b ~ button {
+  padding-left: 2rem;
+}
+
+.folder button:hover {
+  background: #162031;
+}
+
+.folder button[aria-current='true'] {
+  background: var(--wing);
+  color: var(--ink);
+}
+
+ol {
+  margin: 0;
+  padding: 0.9rem 0;
+  overflow: auto;
+  list-style: none;
+  font: 0.8125rem/1.6 var(--mono);
+  tab-size: 2;
+}
+
+ol li {
+  width: max-content;
+  min-width: calc(100% - 2.25rem);
+  padding: 0 1.25rem 0 1rem;
+  white-space: pre;
+}
+
+ol i {
+  font-style: normal;
+}
+
+.marked {
+  background: #1d3a4a;
+  box-shadow: inset 4px 0 var(--wing);
+}
+
+@media (max-width: 40rem) {
+  :scope {
+    grid-template: auto 9rem minmax(60dvh, 1fr) / minmax(0, 1fr);
+    height: 100%;
+    overflow: auto;
+  }
+
+  nav {
+    border-right: 0;
+    border-bottom: 1px solid #263246;
+  }
+}

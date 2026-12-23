@@ -270,6 +270,7 @@ Feedback on the alpha comes first, because it decides the order of the rest. See
   - [earthquakes](examples/earthquakes): a map that is always up to date, with data from USGS and Leaflet
   - [arcade](examples/arcade): three games, each with its own library: Phaser, PixiJS and three.js. The
     library draws what moves, and Dawnwing does the rest: scores, menus, sounds, and cleaning up
+  To see them all with their code next to them, start the site with `bun run site`
 - [Design](docs/design.md): the ideas behind Dawnwing, and why it is the way it is
 - [Contributing](CONTRIBUTING.md)
 

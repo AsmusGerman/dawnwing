@@ -1,0 +1,131 @@
+.sky {
+  position: relative;
+  padding: 0 clamp(1rem, 5vw, 4.5rem) 11rem;
+  background: var(--wing);
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  padding: 1.1rem 0;
+}
+
+header strong {
+  margin-right: auto;
+  font-size: 1.375rem;
+}
+
+.opening {
+  max-width: 46rem;
+  padding: clamp(2rem, 6vw, 4.5rem) 0 3rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 6.4vw, 5.25rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.opening p {
+  max-width: 34rem;
+  margin: 1.5rem 0 1.75rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+/* It stands on the edge of the demo below. */
+.sky > img {
+  position: absolute;
+  right: clamp(0.5rem, 5vw, 5rem);
+  bottom: 8rem;
+  width: clamp(13rem, 33vw, 29rem);
+  height: auto;
+  margin-bottom: calc(clamp(13rem, 33vw, 29rem) * -0.205);
+}
+
+.demo {
+  position: relative;
+  margin: -8rem clamp(1rem, 5vw, 4.5rem) 0;
+}
+
+section {
+  padding: clamp(4rem, 9vw, 7rem) clamp(1rem, 5vw, 4.5rem);
+}
+
+h2 {
+  margin: 0;
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+section > p {
+  margin: 0.6rem 0 2.5rem;
+  font-size: 1.25rem;
+  color: var(--quiet);
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3.5rem 2.5rem;
+}
+
+.gallery a {
+  text-decoration: none;
+}
+
+.gallery img {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  border: 4px solid var(--ink);
+}
+
+.gallery h3 {
+  margin: 1rem 0 0.2rem;
+  font-size: 1.625rem;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.18em;
+}
+
+.gallery a:hover h3 {
+  background: var(--wing);
+}
+
+.gallery span {
+  display: block;
+  max-width: 34rem;
+  color: var(--quiet);
+}
+
+footer {
+  padding: 2rem clamp(1rem, 5vw, 4.5rem);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+footer p {
+  margin: 0;
+}
+
+@media (max-width: 54rem) {
+  .sky {
+    padding-bottom: 17rem;
+  }
+
+  .opening {
+    padding-bottom: 1rem;
+  }
+
+  .gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

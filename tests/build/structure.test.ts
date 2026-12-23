@@ -2,10 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { describe, expect, test } from 'vitest'
 
-/** The examples and the starter show how to lay out a project, so they have to follow docs/structure.md themselves. */
+/** The examples, the starter and the site show how to lay out a project, so they have to follow docs/structure.md themselves. */
 const examples = resolve(import.meta.dirname, '../../examples')
 
-const projects = [...readdirSync(examples).map((name) => join(examples, name)), resolve(examples, '../create/templates/app')]
+const projects = [...readdirSync(examples).map((name) => join(examples, name)), ...['create/templates/app', 'site'].map((path) => resolve(examples, '..', path))]
 
 describe.each(projects)('%s', (project) => {
   const root = join(project, 'src')
