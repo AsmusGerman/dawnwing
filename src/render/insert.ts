@@ -55,9 +55,9 @@ export class Slot extends Effect {
 
   protected execute(): void {
     const value = this.read()
-    if (isEmpty(value)) this.showText('')
-    else if (typeof value === 'object' || typeof value === 'function') this.showContent(value)
-    else this.showText(String(value))
+    if (isEmpty(value)) this.#showText('')
+    else if (typeof value === 'object' || typeof value === 'function') this.#showContent(value)
+    else this.#showText(String(value))
   }
 
   /** Removes what it shows, also when that is only half there after an error. */
@@ -65,7 +65,7 @@ export class Slot extends Effect {
     if (this.first && this.last) removeRange(this.first, this.last)
   }
 
-  private showText(text: string): void {
+  #showText(text: string): void {
     if (this.showsText) {
       if (this.first) {
         setText(this.first as Text, text)
@@ -79,21 +79,21 @@ export class Slot extends Effect {
         return
       }
     }
-    this.replaceWith(document.createTextNode(text))
+    this.#replaceWith(document.createTextNode(text))
     this.showsText = true
   }
 
-  private showContent(value: Renderable): void {
+  #showContent(value: Renderable): void {
     if (isSingleNode(value)) {
       const isSame = value === this.first && value === this.last
-      if (!isSame) this.replaceWith(value)
+      if (!isSame) this.#replaceWith(value)
       this.showsText = false
       return
     }
 
     const start = createAnchor()
     const end = createAnchor()
-    this.replaceWith(start)
+    this.#replaceWith(start)
     this.showsText = false
     const parent = start.parentNode!
     parent.insertBefore(end, start.nextSibling)
@@ -101,7 +101,7 @@ export class Slot extends Effect {
     place(parent, value, end)
   }
 
-  private replaceWith(node: Node): void {
+  #replaceWith(node: Node): void {
     if (!this.first && this.isOnlyChild) this.first = this.last = this.host.firstChild
     const { first, last } = this
 
