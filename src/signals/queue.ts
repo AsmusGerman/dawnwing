@@ -48,7 +48,7 @@ export function flush(): void {
       if (round === MAX_ROUNDS) {
         pending = []
         afterwards = []
-        throw new Error('[dawnwing] Updates never settle: an effect keeps changing a signal it depends on.')
+        throw new Error('[dawnwing] Updates never settle. Check for effect cycles.')
       }
       if (pending.length > 0) runRound()
       else runAfterwards()
@@ -72,7 +72,11 @@ function runRound(): void {
       job.update()
     } catch (error) {
       // One broken effect must not stop the others.
-      job.fail(error)
+      try {
+        job.fail(error)
+      } catch (secondary) {
+        reportError(secondary)
+      }
     }
   }
 }
