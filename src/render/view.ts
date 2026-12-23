@@ -103,13 +103,13 @@ class Rows<T> extends Effect {
     // Rows subscribe to what they read themselves. The list must only depend on `read`.
     const reader = pauseTracking()
     try {
-      this.show(items, this.keysOf(items))
+      this.#show(items, this.#keysOf(items))
     } finally {
       resumeTracking(reader)
     }
   }
 
-  private keysOf(items: readonly T[]): Key[] {
+  #keysOf(items: readonly T[]): Key[] {
     const keys = items.map(this.key)
     if (keys.length > 1) {
       const seen = new Set<Key>()
@@ -121,22 +121,22 @@ class Rows<T> extends Effect {
     return keys
   }
 
-  private show(items: readonly T[], keys: readonly Key[]): void {
+  #show(items: readonly T[], keys: readonly Key[]): void {
     const old = this.rows
     const next = new Array<Row<T>>(items.length)
     try {
-      if (items.length === 0) this.removeAll(old)
-      else this.reconcile(old, next, items, keys)
+      if (items.length === 0) this.#removeAll(old)
+      else this.#reconcile(old, next, items, keys)
       this.rows = next
     } catch (error) {
       // A row failed to render. Show nothing rather than a half-updated list.
       this.rows = []
-      for (const row of new Set([...old, ...next])) if (row) this.removeRow(row)
+      for (const row of new Set([...old, ...next])) if (row) this.#removeRow(row)
       throw error
     }
   }
 
-  private reconcile(old: Row<T>[], next: Row<T>[], items: readonly T[], keys: readonly Key[]): void {
+  #reconcile(old: Row<T>[], next: Row<T>[], items: readonly T[], keys: readonly Key[]): void {
     // Most changes touch a small part of the list: skip what is equal at both ends.
     let start = 0
     let oldEnd = old.length
@@ -156,16 +156,16 @@ class Rows<T> extends Effect {
     const after = next[newEnd]?.first ?? this.endAnchor
 
     if (start === oldEnd) {
-      for (let i = start; i < newEnd; i++) this.addRow(next, items, keys, i, after)
+      for (let i = start; i < newEnd; i++) this.#addRow(next, items, keys, i, after)
     } else if (start === newEnd) {
-      for (let i = start; i < oldEnd; i++) this.removeRow(old[i]!)
+      for (let i = start; i < oldEnd; i++) this.#removeRow(old[i]!)
     } else {
-      this.reconcileMiddle(old, next, items, keys, start, oldEnd, newEnd, after)
+      this.#reconcileMiddle(old, next, items, keys, start, oldEnd, newEnd, after)
     }
   }
 
   /** Between `start` and the ends, rows may be new, gone or moved. */
-  private reconcileMiddle(
+  #reconcileMiddle(
     old: Row<T>[],
     next: Row<T>[],
     items: readonly T[],
@@ -195,30 +195,30 @@ class Rows<T> extends Effect {
       }
     }
 
-    if (gone.length === old.length) this.removeAll(gone)
-    else for (const row of gone) this.removeRow(row)
+    if (gone.length === old.length) this.#removeAll(gone)
+    else for (const row of gone) this.#removeRow(row)
 
     // Backwards, so that the row after the current one is always in its final place.
     const staying = reordered ? rowsThatStay(oldIndexes) : []
     let nextToStay = staying.length - 1
     for (let i = newEnd - 1; i >= start; i--) {
       const row = next[i]
-      if (!row) this.addRow(next, items, keys, i, after)
+      if (!row) this.#addRow(next, items, keys, i, after)
       else {
         row.update(items[i]!, i)
         if (staying[nextToStay] === i - start) nextToStay--
-        else if (reordered) moveRange(row.first, row.last, this.parentNode(), after)
+        else if (reordered) moveRange(row.first, row.last, this.#parentNode(), after)
       }
       after = next[i]!.first
     }
   }
 
-  private addRow(next: Row<T>[], items: readonly T[], keys: readonly Key[], index: number, before: Node | null): void {
+  #addRow(next: Row<T>[], items: readonly T[], keys: readonly Key[], index: number, before: Node | null): void {
     // Its parent is the scope around the view: this effect's own scope is cleared on every run.
     const row = new Row(this.parent!, keys[index], items[index]!, index)
     const outer = enterScope(row)
     try {
-      this.render(row, before)
+      this.#render(row, before)
       next[index] = row
     } catch (error) {
       row.dispose()
@@ -228,9 +228,9 @@ class Rows<T> extends Effect {
     }
   }
 
-  private render(row: Row<T>, before: Node | null): void {
-    const content = this.contentOf(row)
-    const parent = this.parentNode()
+  #render(row: Row<T>, before: Node | null): void {
+    const content = this.#contentOf(row)
+    const parent = this.#parentNode()
 
     if (content instanceof Node && !(content instanceof DocumentFragment)) {
       row.first = row.last = content
@@ -254,7 +254,7 @@ class Rows<T> extends Effect {
     row.last = parent.insertBefore(createAnchor(), row.last.nextSibling)
   }
 
-  private contentOf(row: Row<T>): Renderable {
+  #contentOf(row: Row<T>): Renderable {
     const { children } = this
     if (typeof children !== 'function') return children
     const render = children as RowRenderer<T>
@@ -262,12 +262,12 @@ class Rows<T> extends Effect {
     return isLazyChildren(children) ? () => render(row.item, index) : render(row.item, index)
   }
 
-  private removeRow(row: Row<T>): void {
+  #removeRow(row: Row<T>): void {
     row.dispose()
     removeRange(row.first, row.last)
   }
 
-  private removeAll(rows: Row<T>[]): void {
+  #removeAll(rows: Row<T>[]): void {
     if (rows.length === 0) return
     for (const row of rows) row.dispose()
     // Much faster than removing the rows one by one.
@@ -276,7 +276,7 @@ class Rows<T> extends Effect {
   }
 
   /** Not always `host`: content built inside a fragment moves to its real parent later. */
-  private parentNode(): Node {
+  #parentNode(): Node {
     return this.isOnlyChild ? this.host : this.endAnchor!.parentNode!
   }
 }
