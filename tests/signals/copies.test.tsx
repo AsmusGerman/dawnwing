@@ -109,3 +109,22 @@ test('errors arrive too, and so does what comes after them', () => {
   }
   expect(seen).toEqual([0, 'one', 2])
 })
+
+test('an observed foreign dependency is invalidated by the writing copy', () => {
+  const count = there.signal(1)
+  const double = here.computed(() => count.get() * 2)
+  const seen: number[] = []
+  const stop = here.createScope(() => here.effect(() => void seen.push(double.get())))
+  onTestFinished(stop)
+  count.set(5)
+  expect(count.get()).toBe(5)
+  expect(double.get()).toBe(2)
+  here.flush()
+  expect(seen).toEqual([2])
+  there.flush()
+  expect(double.get()).toBe(10)
+  here.flush()
+  expect(seen).toEqual([2, 10])
+  stop()
+  expect(watchersOf(count)).toBe('free')
+})
