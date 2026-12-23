@@ -25,6 +25,15 @@ jobs:
         run: set -o pipefail; bun bench/signals.ts | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
 
+  compare-signals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: set -o pipefail; bash bench/compare-signals.sh | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
   test:
     runs-on: ubuntu-latest
     strategy:
