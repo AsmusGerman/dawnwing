@@ -74,7 +74,7 @@
     "check": "bun run typecheck && bun run doctor && bun run test",
     "check:package": "scripts/check-package.sh",
     "trial": "scripts/make-trial.sh",
-    "example": "bun run build && cd examples/shop && bun run dev",
+    "example": "scripts/example.sh",
     "bench": "bun bench/compare.ts",
     "prepublishOnly": "bun run check:package"
   },

@@ -219,7 +219,11 @@ Feedback on the alpha comes first, because it decides the order of the rest. See
 - [Doctor](docs/doctor.md)
 - [Debug an effect](docs/debug.md)
 - [Use Dawnwing in any page](docs/elements.md)
-- [The shop example](examples/shop): pages, search, a cart and a checkout form
+- Examples, which you start with `bun run example shop`, or another name:
+  - [shop](examples/shop): pages, search, a cart and a checkout form
+  - [annual-report](examples/annual-report): a spreadsheet with formulas and undo, and a report whose text
+    and charts follow each cell
+  - [earthquakes](examples/earthquakes): a map that is always up to date, with data from USGS and Leaflet
 - [Design](docs/design.md): the ideas behind Dawnwing, and why it is the way it is
 - [Contributing](CONTRIBUTING.md)
 

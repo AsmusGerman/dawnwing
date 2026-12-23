@@ -62,8 +62,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check:package
       - run: bun run trial
-      - run: bun run build
-        working-directory: examples/shop
+      - run: for example in examples/*/; do (cd "$example" && bun run build); done
 
   # Fails if this pull request makes the library more than 20% slower than main.
   speed:
