@@ -114,7 +114,7 @@ class Rows<T> extends Effect {
     if (keys.length > 1) {
       const seen = new Set<Key>()
       for (const key of keys) {
-        if (seen.has(key)) throw new Error(`[dawnwing] Two items have the key ${String(key)}. Keys must be unique within a list.`)
+        if (seen.has(key)) throw new Error(`[dawnwing] Duplicate key ${String(key)}. Use unique keys.`)
         seen.add(key)
       }
     }
