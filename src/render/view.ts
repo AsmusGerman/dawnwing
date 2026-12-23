@@ -176,12 +176,16 @@ class Rows<T> extends Effect {
 
     // For each new position: where its row was before, or -1 if it is new.
     const oldIndexes = new Int32Array(newEnd - start).fill(-1)
+    let lastIndex = -1
+    let reordered = false
     const gone: Row<T>[] = []
     for (let i = start; i < oldEnd; i++) {
       const row = old[i]!
       const index = newIndexes.get(row.key)
       if (index === undefined) gone.push(row)
       else {
+        if (index < lastIndex) reordered = true
+        lastIndex = index
         next[index] = row
         oldIndexes[index - start] = i
       }
@@ -191,13 +195,17 @@ class Rows<T> extends Effect {
     else for (const row of gone) this.removeRow(row)
 
     // Backwards, so that the row after the current one is always in its final place.
-    const staying = rowsThatStay(oldIndexes)
-    let nextToStay = staying.length - 1
+    const staying = reordered ? rowsThatStay(oldIndexes) : undefined
+    let nextToStay = staying ? staying.length - 1 : -1
     for (let i = newEnd - 1; i >= start; i--) {
       const row = next[i]
       if (!row) this.addRow(next, items, keys, i, after)
       else {
         row.update(items[i]!, i)
+        if (!staying) {
+          after = row.first
+          continue
+        }
         if (staying[nextToStay] === i - start) nextToStay--
         else moveRange(row.first, row.last, this.parentNode(), after)
       }
