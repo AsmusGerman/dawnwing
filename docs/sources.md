@@ -7,7 +7,7 @@ layout needs it, as often as you like.
 |---|---|---|
 | `each(read, key)` | `items`, `empty` | Lists |
 | `when(read)` | `yes`, `no` | Conditions |
-| `match(read, ...cases)` | one per case | One of several |
+| `when(read, cases)` | one per case | [One of several](#choose-with-when) |
 | `resource(input, load)` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
 | `boundary()` | `content`, `failed` | A part of the page that may break |
 | [`form(initial, send)`](forms.md) | `open`, `sending`, `sent`, `failed` | What people fill in |
@@ -33,6 +33,96 @@ const found = each(
 
 Typing in the filter does not load again: only the first function of `resource` decides that, and only
 when what it returns is different. To load again with the same input, call `refetch()`.
+
+## Choose with `when`
+
+Alone, `when` asks yes or no. A second argument says what the cases are.
+
+| You have | Write | You get |
+|---|---|---|
+| Something that may be there | `when(() => user.get())` | `yes`, with the value, and `no` |
+| One of several texts | `when(() => tab.get(), ['info', 'reviews'])` | `info`, `reviews`, `otherwise` |
+| An enum | `when(() => phase.get(), Phase)` | One view per member |
+| Numbers, or texts that cannot be a tag | `when(() => status.get(), { Busy: 'in-progress' })` | One view per name |
+| Several kinds of data | `when(() => state.get(), 'type')` | One view per kind, with its data |
+
+A case without a view shows nothing. TypeScript only accepts cases that the value can have.
+
+### Values
+
+```tsx
+const tab = when(() => current.get(), ['info', 'reviews'])
+
+<tab.info><Info /></tab.info>
+<tab.reviews><Reviews /></tab.reviews>
+<tab.otherwise>{(name) => <p>There is no {name.get()} yet.</p>}</tab.otherwise>
+```
+
+### Enums
+
+```tsx
+enum Phase { Idle, Saving, Done }
+const phase = signal(Phase.Idle)
+const screen = when(() => phase.get(), Phase)
+
+<screen.Idle><Editor /></screen.Idle>
+<screen.Saving>Saving…</screen.Saving>
+<screen.Done>Saved</screen.Done>
+```
+
+This needs a normal `enum`: a `const enum` is gone when the page runs. If two names have the same value,
+both are shown.
+
+### Kinds of data
+
+When each kind of data has a text that says what it is, name that property. Each view gets its own kind
+only, so TypeScript knows that `data` is there.
+
+```tsx
+type State =
+  | { type: 'loading' }
+  | { type: 'success'; data: Product[] }
+  | { type: 'error'; message: string }
+
+const state = signal<State>({ type: 'loading' })
+const screen = when(() => state.get(), 'type')
+
+<screen.loading><Spinner /></screen.loading>
+<screen.success>{(result) => <Products items={result.get().data} />}</screen.success>
+<screen.error>{(reason) => <Alert message={reason.get().message} />}</screen.error>
+```
+
+If only the data changes, the content stays and is updated.
+
+To treat several kinds alike, name the others:
+
+```tsx
+const screen = when(() => state.get(), 'type', ['success'])
+
+<screen.success>{(result) => <Products items={result.get().data} />}</screen.success>
+<screen.otherwise>{(rest) => <p>{rest.get().type}</p>}</screen.otherwise>
+```
+
+The name `otherwise` is taken, so it cannot be one of your cases here. `then` cannot be a kind of data.
+
+### Do not forget a case
+
+The [doctor](doctor.md) warns when a case of a list, a map or an enum has no view. It reads your code but
+not your types, so it cannot do that for kinds of data. There, TypeScript can:
+
+```tsx
+import type { Renderable } from 'dawnwing'
+
+const branches = {
+  loading: <screen.loading><Spinner /></screen.loading>,
+  success: <screen.success>{(result) => <Products items={result.get().data} />}</screen.success>,
+  error: <screen.error>{(reason) => <Alert message={reason.get().message} />}</screen.error>,
+} satisfies Record<keyof typeof screen, Renderable>
+
+return Object.values(branches)
+```
+
+A new kind in `State` is now an error here until you add it.
 
 ## When a part of the page breaks
 
@@ -94,87 +184,4 @@ export function connection() {
 const network = connection()
 
 <network.down>You are offline. Changes are saved on this device.</network.down>
-```
-
-## Switch on a value
-
-Keep `when(read)` for truthiness and `match(read, 'info', 'reviews')` for direct string keys.
-Pass a string or numeric enum to `when` for named branches, including a zero-valued case.
-
-```tsx
-enum Phase { Idle, Saving, Done }
-const phase = signal<Phase>(Phase.Idle)
-const screen = when(() => phase.get(), Phase)
-
-return <>
-  <screen.Idle><Editor /></screen.Idle>
-  <screen.Saving>Saving…</screen.Saving>
-  <screen.Done>Saved</screen.Done>
-</>
-```
-
-For a literal union, use a map such as `when(() => status.get(), { Ready: 'idle', Busy: 'in-progress' })`.
-Render `<screen.Ready>` and `<screen.Busy>` with the corresponding result.
-Cases compare by strict equality and share a computed read. Omitted values render nothing.
-Give each branch a distinct value to show only one at a time. Aliases with the same value activate together.
-Use a normal enum, since a const enum has no runtime object.
-
-## Narrow a discriminated union
-
-Pass a common string property to `when`. Each tag receives a signal of the corresponding member.
-Unlike the enum form, the child sees the full object, including its payload.
-
-```tsx
-type State =
-  | { type: 'loading' }
-  | { type: 'success'; data: Product[] }
-  | { type: 'error'; message: string }
-
-const state = signal<State>({ type: 'loading' })
-const screen = when(() => state.get(), 'type')
-
-return <>
-  <screen.loading><Spinner /></screen.loading>
-  <screen.success>{result => <Products items={result.get().data} />}</screen.success>
-  <screen.error>{reason => <Alert message={reason.get().message} />}</screen.error>
-</>
-```
-
-Changing only the payload keeps the mounted branch and updates its signal. Changing the tag
-disposes the outgoing branch. Omit a tag to render nothing for that member.
-Use a finite union of string literals. The name `then` is reserved for Promise interoperability.
-Branch properties are created lazily, so do not enumerate the screen to discover tags.
-
-### Choose a fallback
-
-Declare which tags you will handle. The remaining members share one view.
-
-```tsx
-const screen = when(() => state.get(), 'type', ['success'])
-return <>
-  <screen.success>{result => <Products items={result.get().data} />}</screen.success>
-  <screen.otherwise>{rest => <p>{rest.get().type}</p>}</screen.otherwise>
-</>
-```
-
-Here `rest.get()` is the loading or error variant. The same fallback stays mounted when
-moving between them. Use a literal tuple for handled names. This form reserves `otherwise`.
-
-### Require every case
-
-Use TypeScript's `satisfies` on an explicit record to check coverage. Adding a member to
-`State` now requires another entry. This checks keys at compile time. JSX siblings alone
-cannot tell TypeScript which tags were rendered.
-
-```tsx
-import type { Renderable } from 'dawnwing'
-
-const screen = when(() => state.get(), 'type')
-const branches = {
-  loading: <screen.loading><Spinner /></screen.loading>,
-  success: <screen.success>{result => <Products items={result.get().data} />}</screen.success>,
-  error: <screen.error>{reason => <Alert message={reason.get().message} />}</screen.error>,
-} satisfies Record<keyof typeof screen, Renderable>
-
-return Object.values(branches)
 ```

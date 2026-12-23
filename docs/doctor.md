@@ -20,13 +20,25 @@ a file. To turn that off: `dawnwing({ doctor: false })`.
 ### `forgotten-state`
 
 A source describes all its states. This finds the ones you never show: the `error` of a `resource`, the
-`failed` of a `boundary` or a `form`, a case of `match`, or a page of the `router`.
+`failed` of a `boundary` or a `form`, a case of `when`, or a page of the `router`.
 
 ```tsx
 const orders = resource(() => user.get().id, fetchOrders)
 return <orders.data>{(data) => <List orders={data} />}</orders.data>
 // If it fails, people see nothing at all. Add <orders.error>.
 ```
+
+The cases of a `when` can be a list, a map or an enum, here or in another file of your project:
+
+```tsx
+import { Phase } from './phase' // enum Phase { Idle, Saving, Failed }
+
+const screen = when(() => phase.get(), Phase)
+return <><screen.Idle /><screen.Saving /></>
+// "screen" has the case "Failed", but it is not shown anywhere.
+```
+
+If a case should show nothing, name only the ones that you want: `{ Idle: Phase.Idle }`.
 
 It looks at one place at a time. If you hand a source to another component or a context, it cannot
 know what happens there, and says nothing.

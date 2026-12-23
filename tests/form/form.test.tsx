@@ -359,7 +359,8 @@ test('a late rejection belongs to the submitted email', async () => {
   fill(email, 'second@example.com')
   requests[0]!.fail(new InvalidFields({ email: 'Already taken' }))
   await settle()
-  expect(text()).not.toContain('Already taken')
+  // Not at the field, which has another value now. But people must know that nothing was sent.
+  expect(text()).toBe('Sendfailed: Already taken')
   expect(email.hasAttribute('aria-invalid')).toBe(false)
   send()
   expect(requests[1]!.values).toMatchObject({ email: 'second@example.com' })

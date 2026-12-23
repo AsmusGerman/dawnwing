@@ -104,8 +104,10 @@ export class FormField<T> extends State<T> implements Field<T> {
     return this.isDone.get() || this.wasTried.get() ? this.message() : undefined
   }
 
-  reject(message: string, value: T): void {
+  /** `value` is what was sent. Returns whether the field still has it, so that the message is shown. */
+  reject(message: string, value: T): boolean {
     this.rejection.set({ value, message })
+    return isSame(value, this.get())
   }
 
   isChanged(): boolean {

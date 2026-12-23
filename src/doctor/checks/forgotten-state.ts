@@ -1,5 +1,6 @@
 import { types as t, type NodePath } from '@babel/core'
 import type { Check, Finding, Tools } from '../check.ts'
+import { namesIn, resolveValue } from '../declaration.ts'
 import { propertyName, type CallPath, type Source } from '../source.ts'
 
 /** A source describes all its states, so we can see which ones are never shown. */
@@ -8,7 +9,7 @@ export const forgottenState: Check = {
   *run(source, tools) {
     const calls: CallPath[] = []
     source.calls((call) => {
-      if (source.isCallTo(call, 'resource', 'boundary', 'match', 'router', 'form')) calls.push(call)
+      if (source.isCallTo(call, 'resource', 'boundary', 'when', 'router', 'form')) calls.push(call)
     })
     for (const call of calls) {
       const used = usedStates(call)
@@ -16,7 +17,7 @@ export const forgottenState: Check = {
       if (!used) continue
       if (source.isCallTo(call, 'resource')) yield* checkResource(call, used)
       else if (source.isCallTo(call, 'boundary')) yield* checkBoundary(call, used)
-      else if (source.isCallTo(call, 'match')) yield* checkMatch(call, used)
+      else if (source.isCallTo(call, 'when')) yield* checkWhen(source, call, used, tools)
       else if (source.isCallTo(call, 'form')) yield* checkForm(call, used)
       else yield* checkRouter(source, call, used, tools)
     }
@@ -92,21 +93,32 @@ function* checkForm(call: CallPath, { name, states }: Used): Iterable<Finding> {
   }
 }
 
-function* checkMatch(call: CallPath, { name, states }: Used): Iterable<Finding> {
-  for (const argument of call.node.arguments.slice(1)) {
-    if (!t.isStringLiteral(argument) || states.has(argument.value)) continue
+/** Only cases that are written in the code. Those of `when(read, 'type')` are in the types. */
+function* checkWhen(source: Source, call: CallPath, { name, states }: Used, tools: Tools): Iterable<Finding> {
+  const [, cases, handled] = call.get('arguments')
+  if (!cases) return
+  const written = resolveValue(source, handled ?? cases, tools)
+  if (!written) return
+
+  const list = t.isArrayExpression(written.node) ? written.node.elements : undefined
+  // The rest of a list that is not all written here may be anything, but these are cases for sure.
+  const names = list ? list.flatMap((item) => (t.isStringLiteral(item) ? [item.value] : [])) : namesIn(written.node)
+  for (const missing of names ?? []) {
+    if (states.has(missing)) continue
+    // Point at the case itself if it is in this call.
+    const item = written.node.loc && list?.find((it) => t.isStringLiteral(it, { value: missing }))
+    const isHere = item && item.start! > call.node.start! && item.end! < call.node.end! && written.source === source
     yield {
-      node: argument,
-      message: `"${name}" has the case "${argument.value}", but it is not shown anywhere.`,
-      help: `Place <${name}.${argument.value}>, or remove the case.`,
+      node: isHere ? item : (handled ?? cases).node,
+      message: `"${name}" has the case "${missing}", but it is not shown anywhere.`,
+      help: `Place <${name === 'this source' ? missing : `${name}.${missing}`}>. If it should show nothing, name only the cases that you want.`,
     }
   }
 }
 
 function* checkRouter(source: Source, call: CallPath, { name, states }: Used, tools: Tools): Iterable<Finding> {
   const [routes] = call.get('arguments')
-  if (!routes?.isIdentifier()) return
-  for (const page of pagesOf(source, routes, tools) ?? []) {
+  for (const page of (routes && pagesOf(source, routes, tools)) ?? []) {
     if (states.has(page)) continue
     yield {
       node: call.node,
@@ -117,23 +129,10 @@ function* checkRouter(source: Source, call: CallPath, { name, states }: Used, to
 }
 
 /** The names given to `defineRoutes`, in this file or in the one that they are imported from. */
-function pagesOf(source: Source, routes: NodePath<t.Identifier>, tools: Tools): string[] | undefined {
-  const binding = routes.scope.getBinding(routes.node.name)?.path
-  if (binding?.isVariableDeclarator()) return pagesIn(source, binding)
-
-  if (!binding?.isImportSpecifier()) return undefined
-  const { imported } = binding.node
-  const file = tools.open(source.path, (binding.parent as t.ImportDeclaration).source.value)
-  const exported = file?.program.scope.getBinding(t.isIdentifier(imported) ? imported.name : imported.value)?.path
-  return file && exported?.isVariableDeclarator() ? pagesIn(file, exported) : undefined
-}
-
-function pagesIn(source: Source, variable: NodePath<t.VariableDeclarator>): string[] | undefined {
-  const value = variable.get('init') as NodePath
-  if (!source.isCallTo(value, 'defineRoutes')) return undefined
-  const [paths] = value.node.arguments
-  if (!t.isObjectExpression(paths)) return undefined
-  return paths.properties.flatMap((property) =>
-    t.isObjectProperty(property) && t.isIdentifier(property.key) && !property.computed ? [property.key.name] : [],
-  )
+function pagesOf(source: Source, routes: NodePath, tools: Tools): string[] | undefined {
+  const written = resolveValue(source, routes, tools)
+  if (!t.isCallExpression(written?.node) || !t.isIdentifier(written.node.callee)) return undefined
+  if (!written.source.isImported(written.node.callee.name, 'defineRoutes')) return undefined
+  const [paths] = written.node.arguments
+  return paths && namesIn(paths)
 }

@@ -12,7 +12,8 @@ export interface When<T> {
 }
 
 /**
- * A condition. The content stays while the value changes from one truthy value to another.
+ * Chooses what to show. Alone, it asks yes or no. The content stays while the value changes from one
+ * truthy value to another.
  *
  * ```tsx
  * const session = when(() => user.get())
@@ -20,19 +21,55 @@ export interface When<T> {
  * <session.yes>{(user) => <p>Hi {user.get().name}</p>}</session.yes>
  * <session.no><Login /></session.no>
  * ```
+ *
+ * A second argument says what the cases are: a list of values, an enum or a map, or the name of the
+ * property that tells one kind of data from another.
  */
 export function when<T>(read: () => T): When<T>
-/** Switch on an enum or a map of case names to values. */
+/**
+ * One view per value, and `otherwise` for all others.
+ *
+ * ```tsx
+ * const tab = when(() => current.get(), ['info', 'reviews'])
+ *
+ * <tab.info><Info /></tab.info>
+ * <tab.reviews><Reviews /></tab.reviews>
+ * ```
+ */
+export function when<T extends string, const Names extends readonly NoInfer<T>[]>(
+  read: () => T,
+  names: Names & ('otherwise' extends Names[number] ? never : unknown),
+): { readonly [Name in Names[number]]: View<true> } & { readonly otherwise: View<Exclude<T, Names[number]>> }
+/**
+ * One view per member of an enum, or per name in a map.
+ *
+ * ```tsx
+ * const screen = when(() => phase.get(), Phase)
+ * const order = when(() => status.get(), { Busy: 'in-progress', Done: 'done' })
+ *
+ * <screen.Saving>Saving…</screen.Saving>
+ * <order.Busy>On its way</order.Busy>
+ * ```
+ */
 export function when<T extends string | number, const Cases extends Record<keyof Cases, NoInfer<T>>>(
   read: () => T,
   cases: Cases,
 ): { readonly [K in keyof Cases]: View<true> }
-/** A string discriminator gives each branch its own narrowed payload. */
+/**
+ * One view per kind of data, which receives that kind only.
+ *
+ * ```tsx
+ * const screen = when(() => state.get(), 'type')
+ *
+ * <screen.success>{(result) => <Products items={result.get().data} />}</screen.success>
+ * <screen.error>{(reason) => <p>{reason.get().message}</p>}</screen.error>
+ * ```
+ */
 export function when<K extends string, T extends Record<K, string>>(
   read: () => T,
   key: K & ('then' extends T[K] ? never : unknown),
 ): Branches<T, K, T[K]>
-/** Unlisted tags share one otherwise view. */
+/** The same for some kinds, and `otherwise` for all others. */
 export function when<K extends string, T extends Record<K, string>, const Tags extends readonly T[K][]>(
   read: () => T,
   key: K & ('then' extends T[K] ? never : 'otherwise' extends T[K] ? never : unknown),
@@ -54,6 +91,11 @@ export function when<T>(read: () => T, cases?: object | string, handled?: readon
         })
       },
     })
+  }
+  if (Array.isArray(cases)) {
+    const views = cases.map((name) => [name, view(() => shownIf(answer.get() === name))])
+    const otherwise = view(() => (cases.includes(answer.get()) ? [] : [answer.get()]))
+    return { ...Object.fromEntries(views), otherwise }
   }
   if (cases) {
     // Numeric enums include reverse mappings. Only expose the named members.

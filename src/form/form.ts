@@ -124,11 +124,11 @@ export function form<Values extends object, Result>(
     }
   }
 
-  /** Returns false if none of the messages is about a field that we have. */
+  /** Returns false if no field can show a message: we do not have it, or its value is another one by now. */
   function reject(messages: Record<string, string>, submitted: Values): boolean {
     const known = names.filter((name) => messages[name])
-    if (known.length === 0) return false
-    for (const name of known) (fields[name] as FormField<unknown>).reject(messages[name]!, submitted[name])
+    const isShown = known.map((name) => (fields[name] as FormField<unknown>).reject(messages[name]!, submitted[name]))
+    if (!isShown.includes(true)) return false
     status.set({ is: 'open' })
     goToInvalid()
     return true
