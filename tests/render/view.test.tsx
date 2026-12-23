@@ -115,7 +115,7 @@ describe('view', () => {
     })
     items.set(letters('aa'))
     flush()
-    expect(errors).toEqual(['[dawnwing] Two items have the key 97. Keys must be unique within a list.'])
+    expect(errors).toEqual(['[dawnwing] Duplicate key 97. Use unique keys.'])
     expect(text()).toBe('a')
   })
 
@@ -302,4 +302,24 @@ describe('rows with plain content between the tags', () => {
     flush()
     expect([errors, find('ul').textContent, find('ul').childNodes.length]).toEqual([['broken'], 'end', before])
   })
+})
+
+test('mixed insertions and removals preserve ordered middle rows across a later reorder', () => {
+  const items = signal(letters('abcde'))
+  const { find, text } = render(() => {
+    const List = view(() => items.get(), (item) => item.id)
+    return <ul><List>{(item) => <li>{item.get().name}</li>}</List></ul>
+  })
+  const b = find('li:nth-child(2)')
+  const d = find('li:nth-child(4)')
+  items.set(letters('xbdy'))
+  flush()
+  expect(text()).toBe('xbdy')
+  expect(find('li:nth-child(2)')).toBe(b)
+  expect(find('li:nth-child(3)')).toBe(d)
+  items.set(letters('xdby'))
+  flush()
+  expect(text()).toBe('xdby')
+  expect(find('li:nth-child(2)')).toBe(d)
+  expect(find('li:nth-child(3)')).toBe(b)
 })
