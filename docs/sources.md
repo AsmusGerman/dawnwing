@@ -118,3 +118,63 @@ Render `<screen.Ready>` and `<screen.Busy>` with the corresponding result.
 Cases compare by strict equality and share a computed read. Omitted values render nothing.
 Give each branch a distinct value to show only one at a time. Aliases with the same value activate together.
 Use a normal enum, since a const enum has no runtime object.
+
+## Narrow a discriminated union
+
+Pass a common string property to `when`. Each tag receives a signal of the corresponding member.
+Unlike the enum form, the child sees the full object, including its payload.
+
+```tsx
+type State =
+  | { type: 'loading' }
+  | { type: 'success'; data: Product[] }
+  | { type: 'error'; message: string }
+
+const state = signal<State>({ type: 'loading' })
+const screen = when(() => state.get(), 'type')
+
+return <>
+  <screen.loading><Spinner /></screen.loading>
+  <screen.success>{result => <Products items={result.get().data} />}</screen.success>
+  <screen.error>{reason => <Alert message={reason.get().message} />}</screen.error>
+</>
+```
+
+Changing only the payload keeps the mounted branch and updates its signal. Changing the tag
+disposes the outgoing branch. Omit a tag to render nothing for that member.
+Use a finite union of string literals. The name `then` is reserved for Promise interoperability.
+Branch properties are created lazily, so do not enumerate the screen to discover tags.
+
+### Choose a fallback
+
+Declare which tags you will handle. The remaining members share one view.
+
+```tsx
+const screen = when(() => state.get(), 'type', ['success'])
+return <>
+  <screen.success>{result => <Products items={result.get().data} />}</screen.success>
+  <screen.otherwise>{rest => <p>{rest.get().type}</p>}</screen.otherwise>
+</>
+```
+
+Here `rest.get()` is the loading or error variant. The same fallback stays mounted when
+moving between them. Use a literal tuple for handled names. This form reserves `otherwise`.
+
+### Require every case
+
+Use TypeScript's `satisfies` on an explicit record to check coverage. Adding a member to
+`State` now requires another entry. This checks keys at compile time. JSX siblings alone
+cannot tell TypeScript which tags were rendered.
+
+```tsx
+import type { Renderable } from 'dawnwing'
+
+const screen = when(() => state.get(), 'type')
+const branches = {
+  loading: <screen.loading><Spinner /></screen.loading>,
+  success: <screen.success>{result => <Products items={result.get().data} />}</screen.success>,
+  error: <screen.error>{reason => <Alert message={reason.get().message} />}</screen.error>,
+} satisfies Record<keyof typeof screen, Renderable>
+
+return Object.values(branches)
+```
