@@ -27,6 +27,12 @@
         "vite",
       ],
     },
+    "examples/annual-report": {
+      "name": "dawnwing-example-annual-report",
+      "dependencies": {
+        "dawnwing": "workspace:*",
+      },
+    },
     "examples/shop": {
       "name": "dawnwing-example-shop",
       "dependencies": {
@@ -186,6 +192,8 @@
     "convert-source-map": ["convert-source-map@2.0.0", "", {}, "sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg=="],
 
     "dawnwing": ["dawnwing@root:", {}],
+
+    "dawnwing-example-annual-report": ["dawnwing-example-annual-report@workspace:examples/annual-report"],
 
     "dawnwing-example-shop": ["dawnwing-example-shop@workspace:examples/shop"],
 
