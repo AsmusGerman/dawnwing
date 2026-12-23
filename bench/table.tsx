@@ -1,4 +1,17 @@
-import { component, flush, mount, signal, view, when, type ReadonlySignal } from 'dawnwing'
+import { computed, component, flush, mount, selector, signal, view, when, type ReadonlySignal } from 'dawnwing'
+
+// No table updates in this workload. Consume each result so the reads cannot be elided.
+function graphCycle(): void {
+  const input = signal(0)
+  const nodes = Array.from({ length: 1000 }, (_, i) => computed(() => input.get() + i))
+  for (let pass = 0; pass < 5; pass++) {
+    input.set(pass)
+    let sum = 0
+    for (const node of nodes) sum += node.get()
+    if (sum !== 499500 + 1000 * pass) throw new Error('Stale computed graph')
+  }
+}
+Object.assign(window, { graphCycle })
 
 /** The page that the benchmark drives: a table of rows, as plain tags, as components, and with a `when` in each row. */
 
@@ -44,6 +57,7 @@ const rowWithStates = (row: ReadonlySignal<Row>) => {
 }
 
 const Table = component(() => {
+  const chosen = variant === 'selector' ? selector(() => selected.get()) : undefined
   const Rows = view(() => rows.get(), (row) => row.id)
   return (
     <table>
@@ -53,13 +67,21 @@ const Table = component(() => {
             ? (row) => <TableRow row={row} isSelected={selected.get() === row.get().id} />
             : variant === 'states'
               ? rowWithStates
-              : plainRow}
+              : chosen
+                ? (row) => (
+                    <tr class={chosen(row.get().id) ? 'selected' : null}>
+                      <td>{row.get().id}</td>
+                      <td><a onClick={() => selected.set(row.get().id)}>{row.get().label}</a></td>
+                    </tr>
+                  )
+                : plainRow}
         </Rows>
       </tbody>
     </table>
   )
 })
-mount(Table, document.body)
+const measureMount = location.search === '?mount'
+if (!measureMount) mount(Table, document.body)
 
 let nextId = 1
 const create = (length: number): Row[] => Array.from({ length }, () => ({ id: nextId, label: `row ${nextId++}` }))
@@ -89,6 +111,16 @@ const steps: Record<string, { run(): void; undo?(): void; times: number }> = {
     run: () => update((all) => all.map((row, i) => (i === 1 ? all[998]! : i === 998 ? all[1]! : row))),
     times: 30,
   },
+  'insert middle': {
+    run: () => update(all => all.toSpliced(500, 0, ...create(1))),
+    undo: () => update(all => all.toSpliced(500, 1)),
+    times: 30,
+  },
+  'remove middle': {
+    run: () => update(all => all.toSpliced(500, 1)),
+    undo: () => update(all => all.toSpliced(500, 0, ...create(1))),
+    times: 30,
+  },
   'remove one': {
     run: () => update((all) => all.toSpliced(4, 1)),
     undo: () => update((all) => [...all, ...create(1)]),
@@ -110,6 +142,7 @@ const steps: Record<string, { run(): void; undo?(): void; times: number }> = {
 function measure(): Record<string, number> {
   const results: Record<string, number> = {}
   for (const [name, { run, undo, times }] of Object.entries(steps)) {
+    if (variant === 'states' && (name === 'select' || name === 'update every 10th')) continue
     update(() => create(1000))
     if (name.startsWith('create')) update(() => [])
     const durations: number[] = []
@@ -119,11 +152,80 @@ function measure(): Record<string, number> {
       durations.push(performance.now() - start)
       undo?.()
     }
+    if (name === 'select' && document.querySelector('tr.selected td')?.textContent !== String(selected.get())) {
+      throw new Error('Incorrect row selection')
+    }
     results[name] = durations.sort((a, b) => a - b)[Math.floor(times / 2)]!
   }
   update(() => [])
   return results
 }
 
-for (let i = 0; i < 3; i++) measure()
-Object.assign(window, { measure })
+if (!measureMount) {
+  for (let i = 0; i < 3; i++) measure()
+}
+
+function mountCycle(): void {
+  const target = document.createElement('div')
+  document.body.appendChild(target)
+  try {
+    rows.set(create(1000))
+    const unmount = mount(Table, target)
+    flush()
+    if (target.querySelectorAll('tbody tr').length !== 1000) throw new Error('Rows missing after mount')
+    unmount()
+    // A disposed table must stay empty even when its source changes again.
+    update(() => create(1))
+    update(() => [])
+    if (target.hasChildNodes()) throw new Error('Table content or anchors remain after unmount')
+  } finally {
+    target.remove()
+  }
+}
+function cycle(): void {
+  update(() => create(1000))
+  if (document.querySelectorAll('tbody tr').length !== 1000) throw new Error('Rows missing after create')
+  update(() => [])
+  if (document.querySelector('tbody tr')) throw new Error('Rows remain after clear')
+}
+
+/** Keep fixture generation, source transforms and DOM assertions outside the timed interval. */
+function measureEdits(): Record<string, number> {
+  const initial = create(1000)
+  const edits: Record<string, Row[]> = {
+    'sort by id descending': initial.toSorted((a, b) => b.id - a.id),
+    'filter alternate rows': initial.filter((_, i) => i % 2 === 0),
+    'insert 100 in middle': initial.toSpliced(500, 0, ...create(100)),
+    'delete 100 in middle': initial.toSpliced(500, 100),
+    'rotate by 100': [...initial.slice(100), ...initial.slice(0, 100)],
+  }
+  const results: Record<string, number> = {}
+  const nodes = () => Array.from(document.querySelectorAll('tbody tr'))
+  for (const [name, next] of Object.entries(edits)) {
+    const times: number[] = []
+    for (let pass = 0; pass < 6; pass++) {
+      update(() => initial)
+      const before = nodes()
+      const original = new Map(initial.map((row, i) => [row.id, before[i]]))
+      const start = performance.now()
+      update(() => next)
+      const elapsed = performance.now() - start
+      if (pass) times.push(elapsed)
+      const after = nodes()
+      if (before.length !== initial.length || after.length !== next.length) throw Error(name + ' row count')
+      next.forEach(({ id }, index) => {
+        const node = after[index]!
+        if (node.firstElementChild?.textContent !== String(id)) throw Error(name + ' row order')
+        if (original.has(id) && original.get(id) !== node) throw Error(name + ' replaced a retained row')
+      })
+    }
+    results[name] = times.sort((a, b) => a - b)[2]!
+  }
+  update(() => [])
+  return results
+}
+
+Object.assign(window, {
+  measure: () => ({ ...measure(), ...measureEdits() }),
+  cycle: measureMount ? mountCycle : cycle,
+})

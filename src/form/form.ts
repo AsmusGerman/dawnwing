@@ -113,23 +113,25 @@ export function form<Values extends object, Result>(
 
     const { signal } = (sending = new AbortController())
     status.set({ is: 'sending' })
+    const submitted = values()
     try {
-      const result = await send(values(), { signal })
+      const result = await send(submitted, { signal })
       if (!signal.aborted) status.set({ is: 'sent', result })
     } catch (thrown) {
       if (signal.aborted) return
-      if (thrown instanceof InvalidFields && reject(thrown.messages)) return
+      if (thrown instanceof InvalidFields && reject(thrown.messages, submitted)) return
       status.set({ is: 'failed', error: thrown instanceof Error ? thrown : new Error(String(thrown)) })
     }
   }
 
-  /** Returns false if none of the messages is about a field that we have. */
-  function reject(messages: Record<string, string>): boolean {
+  /** Returns false if no field can show a message: we do not have it, or its value is another one by now. */
+  function reject(messages: Record<string, string>, submitted: Values): boolean {
     const known = names.filter((name) => messages[name])
-    if (known.length === 0) return false
-    for (const name of known) (fields[name] as FormField<unknown>).reject(messages[name]!)
+    const isShown = known.map((name) => (fields[name] as FormField<unknown>).reject(messages[name]!, submitted[name]))
+    if (!isShown.includes(true)) return false
     status.set({ is: 'open' })
-    return goToInvalid()
+    goToInvalid()
+    return true
   }
 
   function reset(): void {
@@ -141,15 +143,21 @@ export function form<Values extends object, Result>(
 
   function bind(element: HTMLFormElement): void {
     // The browser still checks the values, but leaves showing the messages to us.
+    const previous = element.noValidate
+    const events = new AbortController()
+    onCleanup(() => {
+      events.abort()
+      element.noValidate = previous
+    })
     element.noValidate = true
     element.addEventListener('submit', (event) => {
       event.preventDefault()
       void submit()
-    })
+    }, { signal: events.signal })
     element.addEventListener('reset', (event) => {
       event.preventDefault()
       reset()
-    })
+    }, { signal: events.signal })
   }
 
   onCleanup(() => sending.abort())

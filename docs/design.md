@@ -41,14 +41,23 @@ this by passing you the value that exists.
 **Updates are deferred to a microtask.** Several changes in a row cause one update. `flush()`
 applies pending updates immediately, for tests and for measuring layout.
 
-**The signal engine is replaceable.** `src/signals/` is the only folder that knows about
-`alien-signals`. If signals become part of JavaScript, only that folder changes.
+**Keep the current signal engine.** Dawnwing owns scheduling and observable behavior.
+The graph algorithm comes from `alien-signals/system`. A replacement must also preserve
+lifetime and debugger behavior. See the [signal engine decision](signal-engine.md).
 
 **Copies of Dawnwing get along.** Widgets that were built apart each bring their own copy, and may be
 on the same page. A signal of one works in the other: in effects, computeds, props and content. The
 copies share only who is reading now, so they may have different versions. Everything else stays
 apart: context does not cross over, a component is used through `mount` or `defineElement`, and
 `flush` only applies the updates of its own copy.
+
+**Reading across copies.** A direct signal read sees a write immediately. A computed in a
+different copy with an active subscriber can still return its cached value until the writing
+copy runs its relay. Flushing only the reading copy cannot advance that relay. For one hop,
+flush the writer and then the reader in deterministic tests. In applications, let the queues
+settle or keep derivations that require synchronous reads in the same copy as their inputs.
+Longer chains can take multiple microtasks. The bridge assumes both copies implement the
+same reader and watch protocol.
 
 **Components are functions, not registered tag names.** They are typed, tree-shakeable and
 cannot collide with HTML elements. A wrapper turns one into a custom element when a plain HTML

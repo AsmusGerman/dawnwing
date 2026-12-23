@@ -7,13 +7,14 @@
  * Both versions run on the same machine, taking turns, because absolute times say little: they
  * differ more between two machines than between two versions.
  */
+import { reportMemory } from './memory'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium, type Browser } from 'playwright'
 import { build, preview, type PreviewServer } from 'vite'
-import { dawnwing } from '../src/compiler/vite.ts'
+import { pathToFileURL } from 'node:url'
 
 const MAX_SLOWDOWN = 1.2
 /** Below this, a difference is noise that nobody can notice. In milliseconds. */
@@ -24,15 +25,21 @@ const PRECISE_CLOCK = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'require-corp',
 }
-const VARIANTS = ['plain', 'components', 'states']
+const VARIANTS = ['plain', 'components', 'states', 'selector']
 
 type Samples = Map<string, number[]>
 
-const { values: options } = parseArgs({ options: { base: { type: 'string' } } })
+const { values: options } = parseArgs({ options: { memory: { type: 'boolean' }, base: { type: 'string' }, mode: { type: 'string', default: 'full' } } })
 const here = resolve(import.meta.dirname, '..')
 const output = await mkdtemp(join(tmpdir(), 'dawnwing-bench-'))
 
 async function serve(name: string, library: string): Promise<PreviewServer> {
+  const mode = options.mode
+  if (mode !== 'full' && mode !== 'runtime' && mode !== 'compiler') throw new Error('Use full, runtime or compiler')
+  const compiler = mode === 'runtime' ? here : library
+  const { dawnwing } = await import(pathToFileURL(join(compiler, 'src/compiler/vite.ts')).href)
+  if (mode === 'compiler') library = here
+  console.log(name, { mode, compiler, runtime: library })
   const outDir = join(output, name)
   const alias = [
     { find: 'dawnwing/runtime', replacement: join(library, 'src/render/runtime.ts') },
@@ -111,17 +118,24 @@ try {
     return base ? slowerSteps(current, base) : []
   }
 
-  let slower = await run()
-  // A busy machine can look like a slow library. Real slowness is there every time, so only steps
-  // that are slow in each of three separate measurements count.
-  for (let attempt = 2; attempt <= 3 && slower.length > 0; attempt++) {
-    console.log(`\nSlower: ${slower.join(', ')}. Measuring again to be sure.\n`)
-    const again = await run()
-    slower = slower.filter((step) => again.includes(step))
-  }
-  if (slower.length > 0) {
-    console.error(`\nMore than ${Math.round((MAX_SLOWDOWN - 1) * 100)}% slower: ${slower.join(', ')}.`)
-    process.exitCode = 1
+  if (options.memory) {
+    for (const [index, server] of servers.entries()) {
+      console.log(index === 0 ? '\n### Current memory\n' : '\n### Base memory\n')
+      await reportMemory(browser, server.resolvedUrls!.local[0]!, VARIANTS)
+    }
+  } else {
+    let slower = await run()
+    // A busy machine can look like a slow library. Real slowness is there every time, so only steps
+    // that are slow in each of three separate measurements count.
+    for (let attempt = 2; attempt <= 3 && slower.length > 0; attempt++) {
+      console.log(`\nSlower: ${slower.join(', ')}. Measuring again to be sure.\n`)
+      const again = await run()
+      slower = slower.filter((step) => again.includes(step))
+    }
+    if (slower.length > 0) {
+      console.error(`\nMore than ${Math.round((MAX_SLOWDOWN - 1) * 100)}% slower: ${slower.join(', ')}.`)
+      process.exitCode = 1
+    }
   }
 } finally {
   await browser.close()

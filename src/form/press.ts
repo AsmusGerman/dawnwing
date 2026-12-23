@@ -7,6 +7,7 @@ import { onCleanup } from '../lifetime/scope'
  * move the button away before the mouse is up, and the click would be lost.
  */
 export function createPressWatcher(): (callback: () => void) => void {
+  let active = true
   let waiting: (() => void)[] | undefined
 
   const onDown = () => {
@@ -16,12 +17,14 @@ export function createPressWatcher(): (callback: () => void) => void {
     const callbacks = waiting ?? []
     waiting = undefined
     // The click comes right after this event.
-    setTimeout(() => callbacks.forEach((callback) => callback()))
+    if (callbacks.length) setTimeout(() => active && callbacks.forEach((callback) => callback()))
   }
   // On the window and capturing, so that nothing on the page can hide them from us.
   addEventListener('mousedown', onDown, true)
   addEventListener('mouseup', onUp, true)
   onCleanup(() => {
+    active = false
+    waiting = undefined
     removeEventListener('mousedown', onDown, true)
     removeEventListener('mouseup', onUp, true)
   })

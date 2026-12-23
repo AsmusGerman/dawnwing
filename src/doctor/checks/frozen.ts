@@ -26,7 +26,7 @@ export const frozenChoice: Check = {
         findings.push({
           node: test.node,
           message: `This is decided once. If ${readIn(source, test)} changes later, the page stays as it is.`,
-          help: 'Choose inside the tags: return <>{condition ? <A /> : <B />}</>, or use when() or match().',
+          help: 'Choose inside the tags: return <>{condition ? <A /> : <B />}</>, or use when().',
         })
       }
       const returned = (value: NodePath) => {

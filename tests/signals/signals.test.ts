@@ -280,3 +280,50 @@ test('random graphs that nothing watches always agree too', () => {
     }
   }
 })
+
+test('unobserved snapshots compare all slots and rebuild dynamic links when observed', () => {
+  const branch = signal(true)
+  const left = signal<number | undefined>(undefined)
+  const right = signal(NaN)
+  const value = computed(() => [branch.get() ? left.get() : right.get(), right.get()])
+  const initial = value.get()
+  const unrelated = signal(0)
+  unrelated.set(1)
+  expect(value.get()).toBe(initial)
+  right.set(-0)
+  expect(value.get()).toEqual([undefined, -0])
+  branch.set(false)
+  expect(value.get()).toEqual([-0, -0])
+  const seen: (number | undefined)[][] = []
+  const stop = watch(() => seen.push(value.get()))
+  left.set(1)
+  flush()
+  expect(seen).toHaveLength(1)
+  right.set(0)
+  flush()
+  expect(seen).toEqual([[-0, -0], [0, 0]])
+  stop()
+})
+
+test('consecutive reads observe intervening writes and follow the current branch', () => {
+  const branch = signal(true)
+  const a = signal(1)
+  const b = signal(10)
+  const log: number[] = []
+  const stop = watch(() => {
+    const source = branch.get() ? a : b
+    log.push(source.get() + source.get())
+  })
+  a.set(2)
+  flush()
+  branch.set(false)
+  flush()
+  a.set(3)
+  flush()
+  b.set(12)
+  flush()
+  stop()
+  b.set(15)
+  flush()
+  expect(log).toEqual([2, 4, 20, 24])
+})

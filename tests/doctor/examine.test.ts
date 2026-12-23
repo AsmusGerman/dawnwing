@@ -103,6 +103,15 @@ test('the command finds, repairs and tells CI', () => {
   const json = JSON.parse(run('--json').output)
   expect(json).toMatchObject({ files: 2, problems: [{ check: 'changed-in-place', line: 3, canFix: true }] })
 
+  expect(json).not.toHaveProperty('dependencies')
+  writeFileSync(join(folder, 'other.ts'), "import { computed } from 'dawnwing'\nconst tax = computed(() => price.get() * rate.get())")
+  const report = run('--deps', '--json')
+  expect(report.code).toBe(1)
+  expect(JSON.parse(report.output).dependencies).toMatchObject([
+    { kind: 'computed', line: 2, owner: 'tax', sources: ['price', 'rate'] },
+  ])
+  expect(run('--deps').output).toContain('other.ts:2 computed tax <- price, rate')
+
   const repaired = run('--fix')
   expect(repaired).toMatchObject({ code: 0 })
   expect(repaired.output).toContain('Repaired 1.\nHealthy: no problems in 2 files.')

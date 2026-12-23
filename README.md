@@ -56,8 +56,7 @@ You did not write any of that.
 | Source | Its states | For |
 |---|---|---|
 | `each` | `items`, `empty` | Lists |
-| `when` | `yes`, `no` | Conditions |
-| `match` | one per case | One of several |
+| `when` | `yes`, `no`, or one per case | Conditions, or one of several |
 | `resource` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
 | `boundary` | `content`, `failed` | A part that may break |
 

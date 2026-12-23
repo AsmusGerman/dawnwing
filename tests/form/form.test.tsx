@@ -351,3 +351,27 @@ describe('fields', () => {
     expect(check).toBeTypeOf('function')
   })
 })
+
+test('a late rejection belongs to the submitted email', async () => {
+  const { requests, send, email, text } = openContact()
+  fill(email, 'first@example.com')
+  send()
+  fill(email, 'second@example.com')
+  requests[0]!.fail(new InvalidFields({ email: 'Already taken' }))
+  await settle()
+  // Not at the field, which has another value now. But people must know that nothing was sent.
+  expect(text()).toBe('Sendfailed: Already taken')
+  expect(email.hasAttribute('aria-invalid')).toBe(false)
+  send()
+  expect(requests[1]!.values).toMatchObject({ email: 'second@example.com' })
+})
+
+test('a retained form releases its handlers on unmount', () => {
+  const { find, unmount } = openContact()
+  const element = find<HTMLFormElement>('form')
+  unmount()
+  for (const type of ['submit', 'reset']) {
+    expect(element.dispatchEvent(new Event(type, { cancelable: true }))).toBe(true)
+  }
+  expect(element.noValidate).toBe(false)
+})

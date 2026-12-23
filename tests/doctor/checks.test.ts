@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { examine } from '../../src/doctor/examine'
 
-const IMPORTS = `import { boundary, component, computed, each, effect, inject, match, onCleanup, onMount, provide, resource, signal, untracked, view, when } from 'dawnwing'
+const IMPORTS = `import { boundary, component, computed, each, effect, inject, onCleanup, onMount, provide, resource, signal, untracked, view, when } from 'dawnwing'
 import { defineRoutes, router } from 'dawnwing/router'
 import { form } from 'dawnwing/form'
 `
@@ -28,7 +28,12 @@ const cases: Record<string, Cases> = {
       'taken apart without the error': inComponent('const { data, loading } = resource(() => 1, load)', '<data />'),
       'a boundary that hides what failed': inComponent('const part = boundary()', '<part.content>x</part.content>'),
       'a form that hides that it failed': inComponent("const contact = form({ email: '' }, send)", '<form ref={contact.bind}><contact.sent>x</contact.sent></form>'),
-      'a case without its view': inComponent("const tab = match(() => t.get(), 'info', 'reviews')", '<tab.info>x</tab.info>'),
+      'a case without its view': inComponent("const tab = when(() => t.get(), ['info', 'reviews'])", '<tab.info>x</tab.info>'),
+      'a name in a map': inComponent("const tab = when(() => t.get(), { Busy: 'in-progress', Done: 'done' })", '<tab.Done />'),
+      'a list with a name of its own': `const tabs = ['a', 'b'] as const\n${inComponent('const tab = when(() => t.get(), tabs)', '<tab.a />')}`,
+      'a member of an enum': `enum Phase { Idle, Saving }\n${inComponent('const screen = when(() => p.get(), Phase)', '<screen.Idle />')}`,
+      'a member of an exported enum, taken apart': `export enum Phase { Idle = 'idle', Saving = 'saving' }\n${inComponent('const { Idle } = when(() => p.get(), Phase)', '<Idle />')}`,
+      'a named kind of data': inComponent("const screen = when(() => s.get(), 'type', ['success', 'error'])", '<p><screen.success /><screen.otherwise /></p>'),
       'a page without its view': `const routes = defineRoutes({ home: '/', about: '/about' })\n${inComponent('const pages = router(routes)', '<pages.home>x</pages.home>')}`,
     },
     healthy: {
@@ -40,8 +45,14 @@ const cases: Record<string, Cases> = {
       'given to a component': inComponent('const orders = resource(() => 1, load)', '<List orders={orders} />'),
       'returned': 'const loadOrders = () => resource(() => 1, load)\nfunction other() { const orders = resource(() => 1, load); return orders }',
       'exported': 'export const orders = resource(() => 1, load)\norders.latest()',
-      'all cases shown': inComponent("const tab = match(() => t.get(), 'a', 'b')", '<p><tab.a /><tab.b /></p>'),
-      'cases that are not written here': inComponent('const tab = match(() => t.get(), ...tabs)', '<tab.a />'),
+      'all cases shown': inComponent("const tab = when(() => t.get(), ['a', 'b'])", '<p><tab.a /><tab.b /></p>'),
+      'a condition without its other side': inComponent('const session = when(() => user.get())', '<session.yes>x</session.yes>'),
+      'an enum with all members shown': `enum Phase { Idle, 'Saving' }\n${inComponent('const screen = when(() => p.get(), Phase)', '<p><screen.Idle /><screen.Saving /></p>')}`,
+      'kinds of data, which are in the types': inComponent("const screen = when(() => s.get(), 'type')", '<screen.success />'),
+      'an enum from a package': `import { Phase } from 'somewhere'\n${inComponent('const screen = when(() => p.get(), Phase)', '<screen.Idle />')}`,
+      'a map that is not all written here': inComponent("const tab = when(() => t.get(), { ...more, A: 'a' })", '<tab.B />'),
+      'cases that can change': `let tabs = ['a']\ntabs = []\n${inComponent('const tab = when(() => t.get(), tabs)', '<tab.b />')}`,
+      'cases that are not written here': inComponent('const tab = when(() => t.get(), [...tabs])', '<tab.a />'),
       'routes from a place we cannot see': `import { routes } from 'somewhere'\n${inComponent('const pages = router(routes)', '<pages.home />')}`,
       'taken apart with the rest': inComponent('const { data, ...rest } = resource(() => 1, load)', '<data />'),
     },
@@ -170,9 +181,12 @@ const cases: Record<string, Cases> = {
   'index-as-key': {
     sick: {
       each: inComponent('const list = each(() => tasks.get(), (_, i) => i)', '<list.items />'),
+      'block arrow': inComponent('const list = each(() => tasks.get(), (_, i) => { return i })', '<list.items />'),
+      'function expression': inComponent('const List = view(() => tasks.get(), function (_, i) { return String(i) })', '<List />'),
       'as text': inComponent('const List = view(() => tasks.get(), (task, index) => String(index))', '<List />'),
     },
     healthy: {
+      'block with item key': inComponent('const list = each(() => tasks.get(), (task, i) => { return task.id })', '<list.items />'),
       'its own id': inComponent('const list = each(() => tasks.get(), (task) => task.id)', '<list.items />'),
       'part of the key': inComponent('const list = each(() => tasks.get(), (task, i) => task.name + i)', '<list.items />'),
       'a list that never changes': inComponent('const list = each(() => ["a", "b"], (_, i) => i)', '<list.items />'),
@@ -199,4 +213,25 @@ test('follows routes into the file they come from', () => {
 test('knows the library by its import, not by names', () => {
   expect(names('import { effect as run } from "dawnwing"\nsetTimeout(() => { run(() => {}) })')).toEqual(['lost-scope'])
   expect(examine('a.ts', 'const tasks = signal([])\ntasks.get().push(1)')).toEqual([])
+})
+
+test('the cases of a when can come from another file', () => {
+  const files = {
+    'src/phase.ts': `export enum Phase { Idle, Saving, Failed }\nexport const names = { Busy: 'in-progress', Done: 'done' } as const`,
+  }
+  const check = (importing: string, cases: string, tags: string) =>
+    find(`import { ${importing} } from './phase'\n${inComponent(`const screen = when(() => p.get(), ${cases})`, tags)}`, files)
+
+  const [problem, ...others] = check('Phase as Step', 'Step', '<p><screen.Idle /><screen.Saving /></p>')
+  expect(others).toEqual([])
+  expect(problem).toMatchObject({
+    message: '"screen" has the case "Failed", but it is not shown anywhere.',
+    path: 'src/App.tsx',
+    line: 6,
+  })
+  expect(check('names', 'names', '<screen.Done />').map((it) => it.message)).toEqual([
+    '"screen" has the case "Busy", but it is not shown anywhere.',
+  ])
+  expect(check('Phase', 'Phase', '<p><screen.Idle /><screen.Saving /><screen.Failed /></p>')).toEqual([])
+  expect(check('Phase', '{ Idle: Phase.Idle }', '<screen.Idle />')).toEqual([])
 })

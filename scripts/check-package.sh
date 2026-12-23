@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # Limits for everything Dawnwing has, compressed. Raise them only on purpose.
-max_core_bytes=8750
+max_core_bytes=9000
 max_bytes_with_router=10500
 max_bytes_with_forms=10500
 
@@ -128,5 +128,16 @@ core="export * from 'dawnwing'; export * as runtime from 'dawnwing/runtime'"
 check_size "The whole library" "$max_core_bytes" "$core"
 check_size "With the router" "$max_bytes_with_router" "$core; export * as router from 'dawnwing/router'"
 check_size "With forms" "$max_bytes_with_forms" "$core; export * as form from 'dawnwing/form'"
+
+# Report consumer profiles until we have enough runs to set individual budgets.
+profile() {
+  echo "$2" > profile.ts
+  bunx esbuild@0.25 profile.ts --bundle --minify --format=esm --outfile=profile.js --log-level=error
+  echo "$1: $(gzip -9nc profile.js | wc -c) bytes compressed"
+}
+profile "Signals" "export { signal, computed } from 'dawnwing'"
+profile "Widget" "export { component, mount, signal } from 'dawnwing'; export { insert, template } from 'dawnwing/runtime'"
+profile "Sources" "export { each, resource, boundary, when } from 'dawnwing'"
+profile "Router and forms together" "$core; export * as router from 'dawnwing/router'; export * as form from 'dawnwing/form'"
 
 echo "The package works in an empty project."
