@@ -6,7 +6,7 @@
 
 Dawnwing is a small UI library for TypeScript, built on signals. There is no virtual DOM: when a value
 changes, only the parts of the page that read it update. A small widget needs about 4 kB of it, and all of
-it is less than 9 kB, compressed.
+it is about 9 kB, compressed.
 
 What makes it different is the **source**. A list can be full or empty. Data can be loading, ready or
 broken. You describe those states once, and place each one wherever your layout needs it:
@@ -178,6 +178,38 @@ src/Editor.tsx:9:17  forgotten-state
 You see the same while you develop, in the output of Vite. All checks are in
 [the doctor's guide](docs/doctor.md). To see why an effect ran, and what it read, there is
 [`dawnwing/debug`](docs/debug.md).
+
+## How fast is it?
+
+Close to plain JavaScript, because only what changed is touched. Less is better:
+
+| 500 elements, in ms | Show all | Change 50 | Remove all |
+|---|---:|---:|---:|
+| Plain JavaScript | 0.31 | 0.009 | 0.040 |
+| **Dawnwing** | **0.39** | **0.012** | **0.050** |
+| Solid 2.0.6 | 0.50 | 0.021 | 0.060 |
+| Preact 11.3.0 | 0.71 | 0.146 | 0.115 |
+
+| Only signals, in µs per change | 100 in a row | 100 side by side |
+|---|---:|---:|
+| Preact Signals 1.15.0 | 5.5 | 5.5 |
+| **Dawnwing** | **5.8** | **6.5** |
+| Solid 2.0.6 | 21.9 | 24.9 |
+
+And a table of 1,000 rows, each a component with several cells:
+
+| Create | Update every 10th row | Swap two rows | Select a row | Remove all |
+|---:|---:|---:|---:|---:|
+| 3.4 ms | 0.15 ms | 0.11 ms | 0.11 ms | 0.54 ms |
+
+**What this does not say:** these are small tests that we wrote ourselves, and they leave out the time that
+the browser needs to draw. The older Solid 1.9.9 shows the 500 elements a little faster than Dawnwing, in
+0.36 ms. For your page, measure your page.
+
+Measured on 23 December 2026 with production builds, in Chromium 159 and Node 22, on a shared server with
+two cores of an Intel Xeon at 2.1 GHz. The first two tables are the median of three runs. To repeat them:
+`bun bench/compare-dom.mjs`, `bash bench/compare-signals.sh` and `bun run bench --base <folder>`, where the
+folder has another version to compare with.
 
 ## Setup
 
