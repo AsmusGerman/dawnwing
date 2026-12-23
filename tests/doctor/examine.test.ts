@@ -74,7 +74,9 @@ test('reads plain TypeScript and JavaScript', () => {
 
 test('our own example is healthy', () => {
   const folder = 'examples/shop/src'
-  for (const file of readdirSync(folder)) {
+  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file))
+  expect(files.length).toBeGreaterThan(10)
+  for (const file of files) {
     const path = join(folder, file)
     expect(examine(path, readFileSync(path, 'utf8'))).toEqual([])
   }
