@@ -323,3 +323,22 @@ test('mixed insertions and removals preserve ordered middle rows across a later 
   expect(find('li:nth-child(2)')).toBe(d)
   expect(find('li:nth-child(3)')).toBe(b)
 })
+
+test('middle edits update prefix values and shifted indexes without replacing retained nodes', () => {
+  const items = signal(letters('ac'))
+  const { find, text } = render(() => {
+    const List = view(() => items.get(), item => item.id)
+    return <ul><List>{(item, index) => <li>{index.get()}{item.get().name}</li>}</List></ul>
+  })
+  const a = find('li:first-child')
+  const c = find('li:last-child')
+  items.set([{ id: 97, name: 'A' }, ...letters('bc')])
+  flush()
+  expect(text()).toBe('0A1b2c')
+  expect(find('li:last-child')).toBe(c)
+  items.set(letters('ac'))
+  flush()
+  expect(text()).toBe('0a1c')
+  expect(find('li:first-child')).toBe(a)
+  expect(find('li:last-child')).toBe(c)
+})
