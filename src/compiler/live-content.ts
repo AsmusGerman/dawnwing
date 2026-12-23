@@ -71,6 +71,10 @@ function live(expression: t.Expression): t.Expression {
 
 /** Tags are live already, and names and literals have nothing to read. */
 function mayReadSignals(expression: t.Expression): boolean {
+  // Type-only wrappers cannot introduce reads. Keep the original node for TypeScript.
+  if (t.isTSAsExpression(expression) || t.isTSSatisfiesExpression(expression) || t.isTSNonNullExpression(expression)) {
+    return mayReadSignals(expression.expression)
+  }
   if (t.isTemplateLiteral(expression)) return expression.expressions.length > 0
   return !(
     t.isJSX(expression) ||
