@@ -1,3 +1,4 @@
+import { directDependencies } from './signals/dependencies'
 import { Effect } from './lifetime/effect'
 import { requireScope } from './lifetime/scope'
 import { Computed, untracked } from './signals/signals'
@@ -25,9 +26,7 @@ class TracedEffect extends Effect {
     reaction.start = () => {
       start()
       if (this.isDisposed) return
-      const dependencies: object[] = []
-      for (let edge = reaction.deps; edge; edge = edge.nextDep) dependencies.push(edge.dep)
-      this.emit({ type: 'run', dependencies })
+      this.emit({ type: 'run', dependencies: directDependencies(reaction) })
     }
   }
 
@@ -74,7 +73,7 @@ export function dependencyDiagram(
   // Only inspect local computed links. Never evaluate getters or cross a relay.
   for (const node of pending) {
     if (!(node instanceof Computed)) continue
-    for (let edge = node.deps; edge; edge = edge.nextDep) connect(edge.dep, ids.get(node)!)
+    for (const source of directDependencies(node)) connect(source, ids.get(node)!)
   }
   return [...lines, ...edges].join('\n')
 }
