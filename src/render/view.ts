@@ -111,9 +111,12 @@ class Rows<T> extends Effect {
 
   private keysOf(items: readonly T[]): Key[] {
     const keys = items.map(this.key)
-    if (keys.length > 1 && new Set(keys).size !== keys.length) {
-      const repeated = keys.find((key, index) => keys.indexOf(key) !== index)
-      throw new Error(`[dawnwing] Two items have the key ${String(repeated)}. Keys must be unique within a list.`)
+    if (keys.length > 1) {
+      const seen = new Set<Key>()
+      for (const key of keys) {
+        if (seen.has(key)) throw new Error(`[dawnwing] Two items have the key ${String(key)}. Keys must be unique within a list.`)
+        seen.add(key)
+      }
     }
     return keys
   }
@@ -176,7 +179,7 @@ class Rows<T> extends Effect {
 
     // For each new position: where its row was before, or -1 if it is new.
     const oldIndexes = new Int32Array(newEnd - start).fill(-1)
-    let lastIndex = -1
+    let last = -1
     let reordered = false
     const gone: Row<T>[] = []
     for (let i = start; i < oldEnd; i++) {
@@ -184,8 +187,8 @@ class Rows<T> extends Effect {
       const index = newIndexes.get(row.key)
       if (index === undefined) gone.push(row)
       else {
-        if (index < lastIndex) reordered = true
-        lastIndex = index
+        if (index < last) reordered = true
+        last = index
         next[index] = row
         oldIndexes[index - start] = i
       }
@@ -195,19 +198,15 @@ class Rows<T> extends Effect {
     else for (const row of gone) this.removeRow(row)
 
     // Backwards, so that the row after the current one is always in its final place.
-    const staying = reordered ? rowsThatStay(oldIndexes) : undefined
-    let nextToStay = staying ? staying.length - 1 : -1
+    const staying = reordered ? rowsThatStay(oldIndexes) : []
+    let nextToStay = staying.length - 1
     for (let i = newEnd - 1; i >= start; i--) {
       const row = next[i]
       if (!row) this.addRow(next, items, keys, i, after)
       else {
         row.update(items[i]!, i)
-        if (!staying) {
-          after = row.first
-          continue
-        }
         if (staying[nextToStay] === i - start) nextToStay--
-        else moveRange(row.first, row.last, this.parentNode(), after)
+        else if (reordered) moveRange(row.first, row.last, this.parentNode(), after)
       }
       after = next[i]!.first
     }
