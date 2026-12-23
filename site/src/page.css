@@ -1,0 +1,40 @@
+/* The colors come from the dragon: its black, the light in its wing, and a morning behind it. */
+:root {
+  --ink: #070a10;
+  --wing: #4de1f8;
+  --mist: #d8f7fd;
+  --dawn: #ffb38a;
+  --paper: #ffffff;
+  --quiet: #47566b;
+
+  --code-foreground: #dbe4f0;
+  --code-token-comment: #8494ab;
+  --code-token-keyword: var(--wing);
+  --code-token-function: #ffffff;
+  --code-token-string: var(--dawn);
+  --code-token-string-expression: var(--dawn);
+  --code-token-constant: #9fe8b5;
+  --code-token-parameter: #dbe4f0;
+  --code-token-punctuation: #93a3ba;
+  --code-token-link: var(--dawn);
+
+  --mono: 'Commit Mono', ui-monospace, monospace;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.125rem/1.55 'Familjen Grotesk Variable', system-ui, sans-serif;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}

@@ -26,5 +26,5 @@
       "dawnwing/jsx-runtime": ["./src/jsx-runtime.ts"]
     }
   },
-  "include": ["client.d.ts", "src", "tests", "examples/*/src", "trial/src", "create/src", "bench", "*.config.ts"]
+  "include": ["client.d.ts", "src", "tests", "examples/*/src", "trial/src", "create/src", "site/src", "site/build", "bench", "*.config.ts"]
 }

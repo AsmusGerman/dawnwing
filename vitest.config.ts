@@ -2,6 +2,7 @@ import { playwright } from '@vitest/browser-playwright'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { sources } from './site/build/sources.ts'
 import { dawnwing } from './src/compiler/vite.ts'
 
 type BrowserName = 'chromium' | 'firefox' | 'webkit'
@@ -24,7 +25,7 @@ const secondCopy: Plugin = {
 }
 
 export default defineConfig({
-  plugins: [secondCopy, dawnwing()],
+  plugins: [secondCopy, dawnwing(), sources()],
   resolve: {
     // Compiled JSX imports the package by name; here that is this repository.
     alias: [
