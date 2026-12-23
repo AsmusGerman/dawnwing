@@ -95,3 +95,14 @@ if (user.get().isAdmin) return <Admin />
 
 If it complains about code that is fine, [please tell us](https://github.com/AsmusGerman/dawnwing/issues).
 We would rather miss a mistake than have you stop listening.
+
+## Inspect potential dependencies
+
+Run `dawnwing doctor src --deps` to see which values each inline computed or effect callback reads.
+For example, `const tax = computed(() => price.get() * rate.get())` produces a line like
+`src/cart.ts:4 computed tax <- price, rate`. Add `--json` for the optional `dependencies` array.
+Reports do not affect the exit code.
+
+This static view includes both branches of a condition and deduplicates reads by source text.
+It treats zero-argument `.get()` calls as potential reads, so unrelated getters can appear.
+It skips nested functions and does not follow helper calls or named callback references.
