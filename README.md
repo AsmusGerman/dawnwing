@@ -193,6 +193,7 @@ And in `tsconfig.json`, under `compilerOptions`:
   - [shop](examples/shop): pages, search, a cart and a checkout form
   - [annual-report](examples/annual-report): a spreadsheet with formulas and undo, and a report whose text
     and charts follow each cell
+  - [earthquakes](examples/earthquakes): a map that is always up to date, with data from USGS and Leaflet
 - [Design](docs/design.md): the ideas behind Dawnwing, and why it is the way it is
 - [Contributing](CONTRIBUTING.md)
 
