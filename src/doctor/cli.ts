@@ -1,5 +1,5 @@
-import { dependencies } from './dependencies.ts'
 #!/usr/bin/env node
+import { dependencies } from './dependencies.ts'
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { parseArgs } from 'node:util'
