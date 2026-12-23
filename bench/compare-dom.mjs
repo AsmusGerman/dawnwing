@@ -1,6 +1,7 @@
 // bun bench/compare-dom.mjs after bun install and bunx playwright install chromium.
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { transformSync } from '@babel/core'
@@ -8,13 +9,17 @@ import jsxCompiler from 'babel-plugin-jsx-dom-expressions'
 import { chromium } from 'playwright'
 import { liveContent } from '../src/compiler/live-content.ts'
 
-function compile(source, dawnwing) {
-  const moduleName = dawnwing ? resolve('src/render/runtime.ts') : 'solid-js/web'
+/** Each library is the current version, in its production build and with its own compiler. */
+const SOLID = '2.0.6'
+const SOLID_COMPILER = '2.0.5'
+const PREACT = '11.3.0'
+
+function compile(source) {
   return transformSync(source, {
     configFile: false, babelrc: false, parserOpts: { plugins: ['jsx'] },
     plugins: [
-      ...(dawnwing ? [liveContent] : []),
-      [jsxCompiler, { moduleName, generate: 'dom', delegateEvents: false, contextToCustomElements: false }],
+      liveContent,
+      [jsxCompiler, { moduleName: resolve('src/render/runtime.ts'), generate: 'dom', delegateEvents: false, contextToCustomElements: false }],
     ],
   }).code
 }
@@ -31,19 +36,20 @@ const adapters = [
         for (let i = 0; i < rows.length; i += 10) rows[i].set(changed ? -i - 1 : i)
         flush()
       } }
-    }`, true),
-  compile(`
-    import { batch, createSignal } from 'solid-js'
-    import { render } from 'solid-js/web'
+    }`),
+  `
+    import { createSignal, DEV, flush } from 'solid-js'
+    import { render } from '@solidjs/web'
+    if (DEV) throw Error('This is the development build of Solid')
     window.engines.Solid = (host, data) => {
       const rows = data.map(n => createSignal(n))
       const stop = render(() => rows.map(([read]) => <span>{read()}</span>), host)
+      flush()
       return { stop, update(changed) {
-        batch(() => {
-          for (let i = 0; i < rows.length; i += 10) rows[i][1](changed ? -i - 1 : i)
-        })
+        for (let i = 0; i < rows.length; i += 10) rows[i][1](changed ? -i - 1 : i)
+        flush()
       } }
-    }`, false),
+    }`,
   `import { h, render } from 'preact'
     window.engines.Preact = (host, data) => {
       const draw = () => render(data.map((n, i) => h('span', { key: i }, n)), host)
@@ -110,10 +116,13 @@ const cwd = await mkdtemp(join(tmpdir(), 'dw-dom-'))
 let browser
 try {
   await writeFile(join(cwd, 'package.json'), '{"private":true}')
-  execFileSync('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts', 'solid-js@1.9.9', 'preact@10.26.4'], { cwd })
+  const packages = [`solid-js@${SOLID}`, `@solidjs/web@${SOLID}`, `@solidjs/compiler@${SOLID_COMPILER}`, `preact@${PREACT}`]
+  execFileSync('npm', ['install', '--no-audit', '--no-fund', '--ignore-scripts', ...packages], { cwd })
+  const solid = createRequire(join(cwd, 'package.json'))('@solidjs/compiler')
+  adapters[1] = solid.transform(adapters[1], { filename: 'solid.jsx' }).code
   for (const [i, source] of adapters.entries()) await writeFile(join(cwd, i + '.js'), source)
   await writeFile(join(cwd, 'main.js'), adapters.map((_, i) => "import './" + i + ".js'").join('\n'))
-  execFileSync('bun', ['build', 'main.js', '--target=browser', '--minify', '--outfile=bundle.js'], { cwd })
+  execFileSync('bun', ['build', 'main.js', '--target=browser', '--production', '--outfile=bundle.js'], { cwd })
   browser = await chromium.launch()
   const page = await browser.newPage()
   await page.route('https://bench.local/', route => route.fulfill({
@@ -124,7 +133,7 @@ try {
   await page.goto('https://bench.local/')
   await page.addScriptTag({ path: join(cwd, 'bundle.js'), type: 'module' })
   const results = await page.evaluate(measure)
-  console.log('Chromium ' + browser.version() + ', Solid 1.9.9, Preact 10.26.4. Synchronous DOM work only, no paint. Updates averaged over 11 alternating writes. Preact renders a keyed list, Vanilla retains node references.')
+  console.log(`Chromium ${browser.version()}, Solid ${SOLID}, Preact ${PREACT}. Synchronous DOM work only, no paint. Updates averaged over 11 alternating writes. Preact renders a keyed list, Vanilla retains node references.`)
   console.log('\n| Median ms | Mount 500 | Change 50 | Unmount |')
   console.log('| --- | ---: | ---: | ---: |')
   for (const [name, groups] of Object.entries(results)) {
