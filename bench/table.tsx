@@ -189,4 +189,43 @@ function cycle(): void {
   if (document.querySelector('tbody tr')) throw new Error('Rows remain after clear')
 }
 
-Object.assign(window, { measure, cycle: measureMount ? mountCycle : cycle })
+/** Keep fixture generation, source transforms and DOM assertions outside the timed interval. */
+function measureEdits(): Record<string, number> {
+  const initial = create(1000)
+  const edits: Record<string, Row[]> = {
+    'sort by id descending': initial.toSorted((a, b) => b.id - a.id),
+    'filter alternate rows': initial.filter((_, i) => i % 2 === 0),
+    'insert 100 in middle': initial.toSpliced(500, 0, ...create(100)),
+    'delete 100 in middle': initial.toSpliced(500, 100),
+    'rotate by 100': [...initial.slice(100), ...initial.slice(0, 100)],
+  }
+  const results: Record<string, number> = {}
+  const nodes = () => Array.from(document.querySelectorAll('tbody tr'))
+  for (const [name, next] of Object.entries(edits)) {
+    const times: number[] = []
+    for (let pass = 0; pass < 6; pass++) {
+      update(() => initial)
+      const before = nodes()
+      const original = new Map(initial.map((row, i) => [row.id, before[i]]))
+      const start = performance.now()
+      update(() => next)
+      const elapsed = performance.now() - start
+      if (pass) times.push(elapsed)
+      const after = nodes()
+      if (before.length !== initial.length || after.length !== next.length) throw Error(name + ' row count')
+      next.forEach(({ id }, index) => {
+        const node = after[index]!
+        if (node.firstElementChild?.textContent !== String(id)) throw Error(name + ' row order')
+        if (original.has(id) && original.get(id) !== node) throw Error(name + ' replaced a retained row')
+      })
+    }
+    results[name] = times.sort((a, b) => a - b)[2]!
+  }
+  update(() => [])
+  return results
+}
+
+Object.assign(window, {
+  measure: () => ({ ...measure(), ...measureEdits() }),
+  cycle: measureMount ? mountCycle : cycle,
+})
