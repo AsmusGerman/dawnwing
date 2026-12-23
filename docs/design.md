@@ -44,6 +44,12 @@ applies pending updates immediately, for tests and for measuring layout.
 **The signal engine is replaceable.** `src/signals/` is the only folder that knows about
 `alien-signals`. If signals become part of JavaScript, only that folder changes.
 
+**Copies of Dawnwing get along.** Widgets that were built apart each bring their own copy, and may be
+on the same page. A signal of one works in the other: in effects, computeds, props and content. The
+copies share only who is reading now, so they may have different versions. Everything else stays
+apart: context does not cross over, a component is used through `mount` or `defineElement`, and
+`flush` only applies the updates of its own copy.
+
 **Components are functions, not registered tag names.** They are typed, tree-shakeable and
 cannot collide with HTML elements. A wrapper turns one into a custom element when a plain HTML
 page needs it.
