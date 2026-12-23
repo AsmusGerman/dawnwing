@@ -44,7 +44,9 @@ export class FormField<T> extends State<T> implements Field<T> {
     control.name ||= this.name
     this.controls.add(control)
 
+    let active = true
     const update = () => {
+      if (!active) return
       writeControl(control, untracked(() => this.get()))
       this.askBrowser()
     }
@@ -54,8 +56,8 @@ export class FormField<T> extends State<T> implements Field<T> {
     })
     // The options of a select, and attributes that are not fixed, are added after this.
     afterUpdates(update)
-    const options = new MutationObserver(update)
-    if (control instanceof HTMLSelectElement) options.observe(control, { childList: true, subtree: true })
+    const options = control instanceof HTMLSelectElement ? new MutationObserver(update) : undefined
+    options?.observe(control, { childList: true, subtree: true })
 
     effect(() => {
       if (this.shownMessage()) control.setAttribute('aria-invalid', 'true')
@@ -71,15 +73,16 @@ export class FormField<T> extends State<T> implements Field<T> {
       const { resets } = this
       this.afterPress(() => {
         // The click may have been on the reset button.
-        if (resets === this.resets) this.isDone.set(true)
+        if (active && resets === this.resets) this.isDone.set(true)
       })
     }
     control.addEventListener('input', onInput)
     control.addEventListener('change', onChange)
     onCleanup(() => {
+      active = false
       control.removeEventListener('input', onInput)
       control.removeEventListener('change', onChange)
-      options.disconnect()
+      options?.disconnect()
       this.controls.delete(control)
       this.askBrowser()
     })

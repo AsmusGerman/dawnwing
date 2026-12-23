@@ -364,3 +364,13 @@ test('a late rejection belongs to the submitted email', async () => {
   send()
   expect(requests[1]!.values).toMatchObject({ email: 'second@example.com' })
 })
+
+test('a retained form releases its handlers on unmount', () => {
+  const { find, unmount } = openContact()
+  const element = find<HTMLFormElement>('form')
+  unmount()
+  for (const type of ['submit', 'reset']) {
+    expect(element.dispatchEvent(new Event(type, { cancelable: true }))).toBe(true)
+  }
+  expect(element.noValidate).toBe(false)
+})
