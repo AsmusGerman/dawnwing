@@ -6,6 +6,7 @@ export default defineConfig([
     entry: {
       index: 'src/index.ts',
       router: 'src/router/index.ts',
+      form: 'src/form/index.ts',
       runtime: 'src/render/runtime.ts',
       'jsx-runtime': 'src/jsx-runtime.ts',
     },

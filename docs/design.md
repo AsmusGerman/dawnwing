@@ -78,6 +78,10 @@ a default. The component itself can then trust its types.
 there is nothing new to learn. It only takes over links to its own pages, because Dawnwing often
 lives inside a site that a server makes.
 
+**Forms use the browser's rules.** `required` and `type="email"` already work, are translated and are
+known by screen readers. We only decide when and where a message is shown. A schema library can be used
+inside `validate`.
+
 **No event delegation.** We measured it and any gain was within the noise. Without it,
 `event.currentTarget` is always the element you expect.
 

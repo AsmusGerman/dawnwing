@@ -3,6 +3,7 @@ import { examine } from '../../src/doctor/examine'
 
 const IMPORTS = `import { boundary, component, computed, each, effect, inject, match, onCleanup, onMount, provide, resource, signal, untracked, view, when } from 'dawnwing'
 import { defineRoutes, router } from 'dawnwing/router'
+import { form } from 'dawnwing/form'
 `
 
 const find = (code: string, files: Record<string, string> = {}) =>
@@ -26,12 +27,14 @@ const cases: Record<string, Cases> = {
       'only the latest value is used': inComponent('const orders = resource(() => 1, load)\nconst n = computed(() => orders.latest())', '<p>{n.get()}</p>'),
       'taken apart without the error': inComponent('const { data, loading } = resource(() => 1, load)', '<data />'),
       'a boundary that hides what failed': inComponent('const part = boundary()', '<part.content>x</part.content>'),
+      'a form that hides that it failed': inComponent("const contact = form({ email: '' }, send)", '<form ref={contact.bind}><contact.sent>x</contact.sent></form>'),
       'a case without its view': inComponent("const tab = match(() => t.get(), 'info', 'reviews')", '<tab.info>x</tab.info>'),
       'a page without its view': `const routes = defineRoutes({ home: '/', about: '/about' })\n${inComponent('const pages = router(routes)', '<pages.home>x</pages.home>')}`,
     },
     healthy: {
       'an error that is shown': inComponent('const orders = resource(() => 1, load)', '<p><orders.data /><orders.error>{(e) => e.get().message}</orders.error></p>'),
       'a boundary that tells': inComponent('const part = boundary()', '<p><part.content>x</part.content><part.failed>sorry</part.failed></p>'),
+      'a form that tells': inComponent("const contact = form({ email: '' }, send)", '<form ref={contact.bind}><contact.failed>x</contact.failed></form>'),
       'an error handled in code': inComponent('const orders = resource(() => 1, load)\nconst Failed = orders.error', '<Failed>x</Failed>'),
       'given to someone else': inComponent('const orders = resource(() => 1, load)\nprovide(Orders, orders)'),
       'given to a component': inComponent('const orders = resource(() => 1, load)', '<List orders={orders} />'),
@@ -186,7 +189,7 @@ for (const [check, { sick, healthy }] of Object.entries(cases)) {
 
 test('follows routes into the file they come from', () => {
   const app = `import { routes } from './routes'\n${inComponent('const pages = router(routes)', '<pages.home />')}`
-  const file = `import { defineRoutes } from 'dawnwing/router'\nexport const routes = defineRoutes({ home: '/', about: '/about' })`
+  const file = `import { defineRoutes } from 'dawnwing/router'\nimport { form } from 'dawnwing/form'\nexport const routes = defineRoutes({ home: '/', about: '/about' })`
   expect(find(app, { 'src/routes.ts': file }).map(({ message }) => message)).toEqual([
     'The page "about" has an address, but it is not shown anywhere.',
   ])

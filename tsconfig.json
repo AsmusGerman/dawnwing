@@ -22,6 +22,7 @@
     "paths": {
       "dawnwing": ["./src/index.ts"],
       "dawnwing/router": ["./src/router/index.ts"],
+      "dawnwing/form": ["./src/form/index.ts"],
       "dawnwing/jsx-runtime": ["./src/jsx-runtime.ts"]
     }
   },

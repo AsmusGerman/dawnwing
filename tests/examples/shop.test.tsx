@@ -62,7 +62,20 @@ test('search, fill the cart, change it and check out', async () => {
 
   click('Remove one Cheese')
   click('Check out')
-  expect(text()).toContain('You paid $1.29.')
+  click('Pay $1.29')
+  const [name, email] = [find<HTMLInputElement>('[name=name]'), find<HTMLInputElement>('[name=email]')]
+  expect(document.activeElement).toBe(name)
+  for (const [input, value] of [[name, 'Ana'], [email, 'blocked@example.com']] as const) {
+    input.value = value
+    input.dispatchEvent(new Event('change'))
+  }
+  click('Pay $1.29')
+  expect(text()).toContain('Sending your order')
+  await vi.waitFor(() => expect(text()).toContain('We cannot send orders to this address'))
+  email.value = 'ana@example.com'
+  email.dispatchEvent(new Event('change'))
+  click('Pay $1.29')
+  await vi.waitFor(() => expect(text()).toContain('You paid $1.29.'))
   expect(document.title).toBe('Shop')
   expect(location.pathname).toBe('/thanks')
 })
