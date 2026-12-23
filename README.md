@@ -5,7 +5,8 @@
 </div>
 
 Dawnwing is a small UI library for TypeScript, built on signals. There is no virtual DOM: when a value
-changes, only the parts of the page that read it update.
+changes, only the parts of the page that read it update. A small widget needs about 4 kB of it, and all of
+it is about 9 kB, compressed.
 
 What makes it different is the **source**. A list can be full or empty. Data can be loading, ready or
 broken. You describe those states once, and place each one wherever your layout needs it:
@@ -48,14 +49,15 @@ mount(App, document.body)
 Refreshing cancels the request before it, keeps the old data on screen, and ignores late answers.
 You did not write any of that.
 
-> **Status: in development.** Dawnwing is not on npm yet, and its API can still change.
+> **Status: alpha.** It is tested in Chromium, Firefox and WebKit, but its API can still change between
+> versions. Try it, and [tell us what gets in your way](https://github.com/AsmusGerman/dawnwing/issues).
 
 ## Sources
 
 | Source | Its states | For |
 |---|---|---|
 | `each` | `items`, `empty` | Lists |
-| `when` | `yes`, `no`, or one per case | Conditions, or one of several |
+| `when` | `yes` and `no`, or one per case | Conditions, or one of several |
 | `resource` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
 | `boundary` | `content`, `failed` | A part that may break |
 
@@ -64,6 +66,27 @@ whether a form was sent.
 
 They are all built on one function, `view`, and so are the ones you write yourself.
 The [guide to sources](docs/sources.md) shows how.
+
+## Choose what to show
+
+`when` asks yes or no. With a second argument, it shows one of several:
+
+```tsx
+type Upload =
+  | { type: 'waiting' }
+  | { type: 'sending'; percent: number }
+  | { type: 'broken'; reason: string }
+
+const upload = signal<Upload>({ type: 'waiting' })
+const step = when(() => upload.get(), 'type')
+
+<step.waiting>Choose a file</step.waiting>
+<step.sending>{(now) => <progress max="100" value={now.get().percent} />}</step.sending>
+<step.broken>{(problem) => <p role="alert">{problem.get().reason}</p>}</step.broken>
+```
+
+Each view gets its own kind of data, so TypeScript knows that `percent` is there. It also takes a list of
+values or an enum: see [Choose with `when`](docs/sources.md#choose-with-when).
 
 ## Components
 
@@ -145,10 +168,55 @@ src/Orders.tsx:12:18  forgotten-state
   "orders" can fail, but its error is not shown anywhere.
 ```
 
+Or a member of an enum that you forgot:
+
+```text
+src/Editor.tsx:9:17  forgotten-state
+  "screen" has the case "Failed", but it is not shown anywhere.
+```
+
 You see the same while you develop, in the output of Vite. All checks are in
-[the doctor's guide](docs/doctor.md).
+[the doctor's guide](docs/doctor.md). To see why an effect ran, and what it read, there is
+[`dawnwing/debug`](docs/debug.md).
+
+## How fast is it?
+
+Close to plain JavaScript, because only what changed is touched. Less is better:
+
+| 500 elements, in ms | Show all | Change 50 | Remove all |
+|---|---:|---:|---:|
+| Plain JavaScript | 0.31 | 0.009 | 0.040 |
+| **Dawnwing** | **0.39** | **0.012** | **0.050** |
+| Solid 2.0.6 | 0.50 | 0.021 | 0.060 |
+| Preact 11.3.0 | 0.71 | 0.146 | 0.115 |
+
+| Only signals, in µs per change | 100 in a row | 100 side by side |
+|---|---:|---:|
+| Preact Signals 1.15.0 | 5.5 | 5.5 |
+| **Dawnwing** | **5.8** | **6.5** |
+| Solid 2.0.6 | 21.9 | 24.9 |
+
+And a table of 1,000 rows, each a component with several cells:
+
+| Create | Update every 10th row | Swap two rows | Select a row | Remove all |
+|---:|---:|---:|---:|---:|
+| 3.4 ms | 0.15 ms | 0.11 ms | 0.11 ms | 0.54 ms |
+
+**What this does not say:** these are small tests that we wrote ourselves, and they leave out the time that
+the browser needs to draw. The older Solid 1.9.9 shows the 500 elements a little faster than Dawnwing, in
+0.36 ms. For your page, measure your page.
+
+Measured on 23 December 2026 with production builds, in Chromium 159 and Node 22, on a shared server with
+two cores of an Intel Xeon at 2.1 GHz. The first two tables are the median of three runs. To repeat them:
+`bun bench/compare-dom.mjs`, `bash bench/compare-signals.sh` and `bun run bench --base <folder>`, where the
+folder has another version to compare with.
 
 ## Setup
+
+```bash
+npm install dawnwing@alpha
+npm install --save-dev vite typescript
+```
 
 Dawnwing compiles JSX with a Vite plugin:
 
@@ -169,17 +237,10 @@ And in `tsconfig.json`, under `compilerOptions`:
 }
 ```
 
-## Roadmap
+## What comes next
 
-- [x] Signals, scopes, effects and context
-- [x] Components, typed JSX and `view`
-- [x] Sources
-- [x] Custom elements and scoped styles, to use Dawnwing inside any page
-- [x] An example app, a guide, and speed and size checks in CI
-- [x] A router
-- [x] A doctor, and boundaries for errors
-- [x] Forms
-- [ ] A first release on npm
+Feedback on the alpha comes first, because it decides the order of the rest. See the
+[roadmap](docs/roadmap.md).
 
 ## Learn more
 
@@ -188,6 +249,7 @@ And in `tsconfig.json`, under `compilerOptions`:
 - [Router](docs/router.md)
 - [Forms](docs/forms.md)
 - [Doctor](docs/doctor.md)
+- [Debug an effect](docs/debug.md)
 - [Use Dawnwing in any page](docs/elements.md)
 - Examples, which you start with `bun run example shop`, or another name:
   - [shop](examples/shop): pages, search, a cart and a checkout form

@@ -1,9 +1,23 @@
 {
   "name": "dawnwing",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.1",
   "description": "A small UI library built on signals. Describe your states once, place them anywhere. No virtual DOM.",
+  "keywords": [
+    "signals",
+    "ui",
+    "jsx",
+    "reactive",
+    "custom-elements",
+    "typescript"
+  ],
+  "homepage": "https://github.com/AsmusGerman/dawnwing#readme",
+  "bugs": "https://github.com/AsmusGerman/dawnwing/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AsmusGerman/dawnwing.git"
+  },
   "license": "MIT",
+  "author": "Germán Asmus",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -37,6 +51,17 @@
     },
     "./package.json": "./package.json"
   },
+  "files": [
+    "dist",
+    "docs",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "workspaces": [
+    "examples/*"
+  ],
   "bin": {
     "dawnwing": "dist/cli.js"
   },
@@ -50,7 +75,8 @@
     "check:package": "scripts/check-package.sh",
     "trial": "scripts/make-trial.sh",
     "example": "scripts/example.sh",
-    "bench": "bun bench/compare.ts"
+    "bench": "bun bench/compare.ts",
+    "prepublishOnly": "bun run check:package"
   },
   "dependencies": {
     "@babel/core": "^7",
@@ -75,24 +101,5 @@
     "vite": {
       "optional": true
     }
-  },
-  "files": [
-    "dist",
-    "docs"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/AsmusGerman/dawnwing.git"
-  },
-  "keywords": [
-    "signals",
-    "ui",
-    "jsx",
-    "reactive",
-    "custom-elements",
-    "typescript"
-  ],
-  "workspaces": [
-    "examples/*"
-  ]
+  }
 }

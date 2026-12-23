@@ -40,3 +40,5 @@ A false alarm is worse than a miss.
 ## Pull requests
 
 One idea per pull request. `bun run check` must pass.
+
+To publish a version, see [RELEASING.md](RELEASING.md).
