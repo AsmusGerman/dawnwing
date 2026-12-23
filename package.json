@@ -88,7 +88,7 @@
     "prepublishOnly": "bun run check:package"
   },
   "dependencies": {
-    "@babel/core": "^7",
+    "@babel/core": "^8",
     "alien-signals": "^3.2.1",
     "babel-plugin-jsx-dom-expressions": "^0.40.14"
   },
