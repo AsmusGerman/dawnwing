@@ -130,3 +130,18 @@ test('type-only wrappers preserve static children and live reads', () => {
   flush()
   expect(text()).toBe('labelsecond')
 })
+
+test('typed inline handlers are lazy and keep dynamic siblings live', () => {
+  const count = signal(0)
+  const { text, find } = render(() => (
+    <button title={'save' as const} onClick={(() => count.set(count.get() + 1)) satisfies () => void}>
+      {42 as const}{count.get()}
+    </button>
+  ))
+  const button = find<HTMLButtonElement>('button')
+  expect(button.title).toBe('save')
+  expect(text()).toBe('420')
+  button.click()
+  flush()
+  expect(text()).toBe('421')
+})

@@ -25,9 +25,16 @@ export function liveContent(): PluginObj {
               if (node.attributes.some(attr => t.isJSXSpreadAttribute(attr))) return
               for (const attr of node.attributes) {
                 if (!t.isJSXAttribute(attr) || !t.isJSXIdentifier(attr.name)) continue
+                if (t.isJSXExpressionContainer(attr.value)) {
+                  const value = unwrapTypes(attr.value.expression)
+                  if (/^on[A-Z]/.test(attr.name.name) && (t.isArrowFunctionExpression(value) || t.isFunctionExpression(value))) {
+                    attr.value.expression = value
+                  }
+                }
                 if (!/^(?:id|title|class|data-[a-z0-9-]+|aria-[a-z0-9-]+)$/.test(attr.name.name)) continue
                 if (!t.isJSXExpressionContainer(attr.value)) continue
-                const value = attr.value.expression
+                const value = unwrapTypes(attr.value.expression)
+                if (t.isStringLiteral(value) || t.isNumericLiteral(value)) attr.value.expression = value
                 if (!t.isTemplateLiteral(value)) continue
                 const literal = foldTemplate(value)
                 // Leave escaping, multiline values and entities to the expression path.
@@ -36,6 +43,8 @@ export function liveContent(): PluginObj {
             },
             JSXExpressionContainer(container) {
               if (!container.parentPath.isJSXElement()) return
+              const value = unwrapTypes(container.node.expression)
+              if (t.isStringLiteral(value) || t.isNumericLiteral(value)) container.node.expression = value
               const child = container.get('expression')
               if (child.isArrowFunctionExpression() || child.isFunctionExpression()) makeLive(child)
             },
@@ -117,4 +126,12 @@ function mayReadSignals(expression: t.Expression): boolean {
     t.isIdentifier(expression) ||
     t.isFunction(expression)
   )
+}
+
+// Expose only forms the JSX compiler can classify without evaluating user code.
+function unwrapTypes(node: t.Expression | t.JSXEmptyExpression): t.Expression | t.JSXEmptyExpression {
+  while (t.isTSAsExpression(node) || t.isTSSatisfiesExpression(node) || t.isTSNonNullExpression(node)) {
+    node = node.expression
+  }
+  return node
 }
