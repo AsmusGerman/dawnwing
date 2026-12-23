@@ -48,7 +48,7 @@ class Row<T> extends Scope {
   first!: Node
   last!: Node
   readonly item: State<T>
-  private indexSignal: State<number> | undefined = undefined
+  #indexSignal: State<number> | undefined
 
   constructor(
     parent: Scope,
@@ -63,13 +63,13 @@ class Row<T> extends Scope {
   update(item: T, index: number): void {
     this.item.set(item)
     this.index = index
-    this.indexSignal?.set(index)
+    this.#indexSignal?.set(index)
   }
 
   /** Most rows never use their index, so its signal is created on the first read. */
   getIndex(): number {
-    this.indexSignal ??= new State(this.index)
-    return this.indexSignal.get()
+    this.#indexSignal ??= new State(this.index)
+    return this.#indexSignal.get()
   }
 }
 
@@ -85,7 +85,7 @@ class RowIndex extends Readable<number> {
 
 /** Keeps the rows on screen equal to the items, with as few DOM operations as possible. */
 class Rows<T> extends Effect {
-  private rows: Row<T>[] = []
+  #rows: Row<T>[] = []
 
   constructor(
     private readonly read: () => readonly T[],
@@ -122,15 +122,15 @@ class Rows<T> extends Effect {
   }
 
   #show(items: readonly T[], keys: readonly Key[]): void {
-    const old = this.rows
+    const old = this.#rows
     const next = new Array<Row<T>>(items.length)
     try {
       if (items.length === 0) this.#removeAll(old)
       else this.#reconcile(old, next, items, keys)
-      this.rows = next
+      this.#rows = next
     } catch (error) {
       // A row failed to render. Show nothing rather than a half-updated list.
-      this.rows = []
+      this.#rows = []
       for (const row of new Set([...old, ...next])) if (row) this.#removeRow(row)
       throw error
     }

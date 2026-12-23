@@ -42,7 +42,7 @@ function isSingleNode(value: Renderable): value is Node {
 export class Slot extends Effect {
   first: Node | null = null
   last: Node | null = null
-  private showsText = true
+  #showsText = true
 
   constructor(
     private readonly host: Node,
@@ -66,7 +66,7 @@ export class Slot extends Effect {
   }
 
   #showText(text: string): void {
-    if (this.showsText) {
+    if (this.#showsText) {
       if (this.first) {
         setText(this.first as Text, text)
         return
@@ -80,21 +80,21 @@ export class Slot extends Effect {
       }
     }
     this.#replaceWith(document.createTextNode(text))
-    this.showsText = true
+    this.#showsText = true
   }
 
   #showContent(value: Renderable): void {
     if (isSingleNode(value)) {
       const isSame = value === this.first && value === this.last
       if (!isSame) this.#replaceWith(value)
-      this.showsText = false
+      this.#showsText = false
       return
     }
 
     const start = createAnchor()
     const end = createAnchor()
     this.#replaceWith(start)
-    this.showsText = false
+    this.#showsText = false
     const parent = start.parentNode!
     parent.insertBefore(end, start.nextSibling)
     this.last = end
