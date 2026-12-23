@@ -12,13 +12,18 @@ type Absent = null | undefined
 
 type AttributeValue<T> = T extends boolean ? boolean : T extends number ? number | string : string
 
+/** `form.email` is the control with that name, so a form seems to have every property there is. */
+type IsAnyName<Name> = string extends Name ? true : false
+
 /** `disabled`, `tabIndex` and also `tabindex`: every simple property the element has. */
 type Attributes<E> = {
-  [Name in keyof E as Name extends string
-    ? E[Name] extends string | number | boolean | null
-      ? Name | Lowercase<Name>
-      : never
-    : never]?: AttributeValue<NonNullable<E[Name]>> | Absent
+  [Name in keyof E as IsAnyName<Name> extends true
+    ? never
+    : Name extends string
+      ? E[Name] extends string | number | boolean | null
+        ? Name | Lowercase<Name>
+        : never
+      : never]?: AttributeValue<NonNullable<E[Name]>> | Absent
 }
 
 type Listeners<E> = {

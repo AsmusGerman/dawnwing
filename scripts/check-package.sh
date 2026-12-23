@@ -6,6 +6,7 @@ set -euo pipefail
 # Limits for everything Dawnwing has, compressed. Raise them only on purpose.
 max_core_bytes=8750
 max_bytes_with_router=10500
+max_bytes_with_forms=10500
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 project="$(mktemp -d)"
@@ -44,6 +45,7 @@ export default defineConfig({ plugins: [dawnwing()] })
 TS
 cat > main.tsx <<'TSX'
 import { component, css, defineElement, each, mount, signal } from 'dawnwing'
+import { form } from 'dawnwing/form'
 import { defineRoutes, router } from 'dawnwing/router'
 
 const styles = css`
@@ -60,6 +62,18 @@ const Pages = component(() => {
   return <p><pages.home>Home</pages.home><pages.letter>{(params) => <a href={routes.home()}>{params.get().name}</a>}</pages.letter></p>
 })
 mount(Pages, document.body)
+const Contact = component(() => {
+  const contact = form({ email: '' }, async ({ email }) => email.length)
+  const { email } = contact.fields
+  return (
+    <form ref={contact.bind}>
+      <input required ref={email.bind} />
+      <email.invalid>{(reason) => reason.get()}</email.invalid>
+      <contact.failed>Not sent</contact.failed>
+    </form>
+  )
+})
+mount(Contact, document.body)
 
 defineElement('hello-dawnwing', Hello, { props: { name: String } })
 mount(() => <button onClick={() => count.set(count.get() + 1)}>{count.get()}</button>, document.body)
@@ -96,5 +110,6 @@ check_size() {
 core="export * from 'dawnwing'; export * as runtime from 'dawnwing/runtime'"
 check_size "The whole library" "$max_core_bytes" "$core"
 check_size "With the router" "$max_bytes_with_router" "$core; export * as router from 'dawnwing/router'"
+check_size "With forms" "$max_bytes_with_forms" "$core; export * as form from 'dawnwing/form'"
 
 echo "The package works in an empty project."

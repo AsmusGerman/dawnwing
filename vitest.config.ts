@@ -30,6 +30,7 @@ export default defineConfig({
     alias: [
       { find: 'dawnwing/runtime', replacement: source('./src/render/runtime.ts') },
       { find: 'dawnwing/router', replacement: source('./src/router/index.ts') },
+      { find: 'dawnwing/form', replacement: source('./src/form/index.ts') },
       { find: 'dawnwing', replacement: source('./src/index.ts') },
     ],
   },

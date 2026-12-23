@@ -2,6 +2,7 @@ import { component, css, effect, provide, signal } from 'dawnwing'
 import { navigate, router } from 'dawnwing/router'
 import { CartContext, createCart } from './cart'
 import { CartSummary } from './CartSummary'
+import { CheckoutPage } from './CheckoutPage'
 import { ProductList } from './ProductList'
 import { ProductPage } from './ProductPage'
 import { formatPrice, loadProducts, ProductsContext } from './products'
@@ -47,7 +48,7 @@ export const App = component(() => {
     document.title = cart.count.get() > 0 ? `Shop (${cart.count.get()})` : 'Shop'
   })
 
-  function checkOut(): void {
+  function finish(): void {
     paid.set(cart.total.get())
     cart.clear()
     navigate(routes.thanks())
@@ -66,6 +67,9 @@ export const App = component(() => {
             <ProductList />
           </pages.shop>
           <pages.product>{(params) => <ProductPage id={params.get().id} />}</pages.product>
+          <pages.checkout>
+            <CheckoutPage onOrdered={finish} />
+          </pages.checkout>
           <pages.thanks>
             <h2>Thank you</h2>
             <p>You paid {formatPrice(paid.get())}.</p>
@@ -77,7 +81,7 @@ export const App = component(() => {
           </pages.notFound>
         </div>
         <aside class="panel">
-          <CartSummary onCheckout={checkOut} />
+          <CartSummary onCheckout={() => navigate(routes.checkout())} />
         </aside>
       </div>
     </main>
