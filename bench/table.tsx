@@ -111,6 +111,16 @@ const steps: Record<string, { run(): void; undo?(): void; times: number }> = {
     run: () => update((all) => all.map((row, i) => (i === 1 ? all[998]! : i === 998 ? all[1]! : row))),
     times: 30,
   },
+  'insert middle': {
+    run: () => update(all => all.toSpliced(500, 0, ...create(1))),
+    undo: () => update(all => all.toSpliced(500, 1)),
+    times: 30,
+  },
+  'remove middle': {
+    run: () => update(all => all.toSpliced(500, 1)),
+    undo: () => update(all => all.toSpliced(500, 0, ...create(1))),
+    times: 30,
+  },
   'remove one': {
     run: () => update((all) => all.toSpliced(4, 1)),
     undo: () => update((all) => [...all, ...create(1)]),

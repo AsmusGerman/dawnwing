@@ -142,8 +142,9 @@ class Rows<T> extends Effect {
     let oldEnd = old.length
     let newEnd = items.length
     while (start < oldEnd && start < newEnd && old[start]!.key === keys[start]) {
-      next[start] = old[start]!
-      next[start]!.update(items[start]!, start)
+      // An insertion or deletion can only shift indexes after this prefix.
+      const row = next[start] = old[start]!
+      row.item.set(items[start]!)
       start++
     }
     while (oldEnd > start && newEnd > start && old[oldEnd - 1]!.key === keys[newEnd - 1]) {
