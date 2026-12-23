@@ -82,6 +82,9 @@ jobs:
           key: playwright-chromium-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium
+      - name: Compare repeated and distinct reads
+        run: set -o pipefail; bun bench/compare-reads.mjs .base | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
       - run: set -o pipefail; bun run bench --base .base | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
       - name: Report memory after repeated row creation and cleanup
