@@ -21,6 +21,9 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun run doctor
+      - name: Measure signal graphs
+        run: set -o pipefail; bun bench/signals.ts | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
 
   test:
     runs-on: ubuntu-latest
