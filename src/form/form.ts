@@ -113,23 +113,25 @@ export function form<Values extends object, Result>(
 
     const { signal } = (sending = new AbortController())
     status.set({ is: 'sending' })
+    const submitted = values()
     try {
-      const result = await send(values(), { signal })
+      const result = await send(submitted, { signal })
       if (!signal.aborted) status.set({ is: 'sent', result })
     } catch (thrown) {
       if (signal.aborted) return
-      if (thrown instanceof InvalidFields && reject(thrown.messages)) return
+      if (thrown instanceof InvalidFields && reject(thrown.messages, submitted)) return
       status.set({ is: 'failed', error: thrown instanceof Error ? thrown : new Error(String(thrown)) })
     }
   }
 
   /** Returns false if none of the messages is about a field that we have. */
-  function reject(messages: Record<string, string>): boolean {
+  function reject(messages: Record<string, string>, submitted: Values): boolean {
     const known = names.filter((name) => messages[name])
     if (known.length === 0) return false
-    for (const name of known) (fields[name] as FormField<unknown>).reject(messages[name]!)
+    for (const name of known) (fields[name] as FormField<unknown>).reject(messages[name]!, submitted[name])
     status.set({ is: 'open' })
-    return goToInvalid()
+    goToInvalid()
+    return true
   }
 
   function reset(): void {
