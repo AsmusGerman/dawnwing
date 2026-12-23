@@ -13,8 +13,8 @@ import {
   type Kind,
   type Piece,
   type Power,
-} from '../../../examples/arcade/src/pool/board'
-import { createRound } from '../../../examples/arcade/src/pool/round'
+} from '../../../examples/arcade/src/pool/board.model'
+import { createRound } from '../../../examples/arcade/src/pool/round.store'
 import { createRandom, type Random } from '../../../examples/arcade/src/shared/random'
 import { isSoundOn } from '../../../examples/arcade/src/shared/sound'
 

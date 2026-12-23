@@ -1,5 +1,6 @@
-import { component, computed, css, each } from 'dawnwing'
-import { shortMoney } from '../format'
+import { component, computed, each } from 'dawnwing'
+import { shortMoney } from '../workbook/format'
+import styles from './StepsChart.css?scoped'
 
 export interface Step {
   name: string
@@ -7,52 +8,6 @@ export interface Step {
   /** A sum of what came before, and not something that is added or taken away. */
   isSum?: boolean
 }
-
-const styles = css`
-  :scope {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.8125rem;
-  }
-  li {
-    display: grid;
-    grid-template-columns: 8.75rem 1fr;
-    align-items: center;
-    height: 30px;
-  }
-  .sum {
-    font-weight: 650;
-  }
-  .track {
-    position: relative;
-    height: 18px;
-    margin-right: 4.5rem;
-  }
-  .bar {
-    position: absolute;
-    inset-block: 0;
-    min-width: 2px;
-    border-radius: 0 4px 4px 0;
-    background: #a9b4bd;
-  }
-  .bar.less {
-    border-radius: 4px 0 0 4px;
-  }
-  .bar.sum {
-    background: #257de0;
-  }
-  .bar.loss {
-    background: #ec4647;
-  }
-  .amount {
-    position: absolute;
-    padding-left: 0.4rem;
-    line-height: 18px;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-`
 
 /** How one sum becomes another, one step at a time. */
 export const StepsChart = component<{ steps: Step[] }>(({ steps }) => {

@@ -1,5 +1,5 @@
 import { component, computed, css, inject, onCleanup } from 'dawnwing'
-import { ShiftContext } from './shift'
+import { ShiftContext } from './shift.store'
 
 const styles = css`
   :scope {

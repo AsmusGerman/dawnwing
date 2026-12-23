@@ -1,0 +1,60 @@
+:scope {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  background: #120d1f;
+  color: #ffe9b8;
+  --veil: rgb(18 13 31 / 78%);
+  --on-veil: #ffe9b8;
+  --action: #12b5a6;
+  --on-action: #03211e;
+}
+
+.floor {
+  min-height: 0;
+}
+
+.say {
+  position: absolute;
+  inset: 1rem 1rem auto;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+  text-shadow: 0 2px 0 #120d1f;
+  pointer-events: none;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 5vw, 4rem);
+  padding: 0.5rem 1rem;
+  background: #2a2140;
+}
+
+dl,
+dd {
+  margin: 0;
+}
+
+dl {
+  display: contents;
+}
+
+dt {
+  font-size: 0.875rem;
+}
+
+dd {
+  font-size: clamp(1.4rem, 4vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.low {
+  color: #ff8f7d;
+}

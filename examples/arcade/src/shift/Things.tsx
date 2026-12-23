@@ -2,7 +2,7 @@ import { component, inject, onCleanup } from 'dawnwing'
 import * as THREE from 'three'
 import { DOOR, drawPixels, drawRobot, ITEMS, LOCKED_DOOR, SPARK, type Look } from './drawings'
 import { createSprite, StageContext, toTexture } from './stage'
-import type { Door, Item, Robot, Spark } from './world'
+import type { Door, Item, Robot, Spark } from './world.model'
 
 /**
  * What stands on the floor. These components have no tags: three.js draws them, and Dawnwing takes

@@ -1,11 +1,12 @@
 import { component, css, effect, provide, signal } from 'dawnwing'
 import { navigate, router } from 'dawnwing/router'
-import { CartContext, createCart } from './cart'
-import { CartSummary } from './CartSummary'
-import { CheckoutPage } from './CheckoutPage'
-import { ProductList } from './ProductList'
-import { ProductPage } from './ProductPage'
-import { formatPrice, loadProducts, ProductsContext } from './products'
+import { CartContext, createCart } from './cart/cart.store'
+import { CartSummary } from './cart/CartSummary'
+import { CheckoutPage } from './checkout/CheckoutPage'
+import { ProductList } from './products/ProductList'
+import { ProductPage } from './products/ProductPage'
+import { formatPrice } from './products/products.model'
+import { loadProducts, ProductsContext } from './products/products.store'
 import { routes } from './routes'
 
 const styles = css`

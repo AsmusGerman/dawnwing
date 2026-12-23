@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { LEVELS } from '../../../examples/arcade/src/shift/level'
+import { LEVELS } from '../../../examples/arcade/src/shift/level.model'
 import {
   canSee,
   enterLevel,
@@ -10,7 +10,7 @@ import {
   type Controls,
   type Happening,
   type World,
-} from '../../../examples/arcade/src/shift/world'
+} from '../../../examples/arcade/src/shift/world.model'
 
 const STEP = 1 / 60
 const STILL: Controls = { forward: 0, sideways: 0, turn: 0, isFiring: false }

@@ -1,5 +1,5 @@
-import type { Desk } from '../desk'
-import type { Workbook } from '../workbook'
+import type { Desk } from './desk.store'
+import type { Workbook } from '../workbook/workbook.store'
 
 const STEPS: Record<string, [columns: number, rows: number]> = {
   ArrowLeft: [-1, 0],

@@ -1,6 +1,6 @@
 import { component, inject, onCleanup } from 'dawnwing'
 import { Graphics } from 'pixi.js'
-import { columnOf, COLUMNS, rowOf, ROWS, type Power } from './board'
+import { columnOf, COLUMNS, rowOf, ROWS, type Power } from './board.model'
 import { CELL, onTick, PictureContext } from './picture'
 
 /** A flash that shows what a power reached. */

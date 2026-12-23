@@ -1,112 +1,11 @@
-import { component, css, each, effect, inject, onCleanup, onMount, provide } from 'dawnwing'
+import { component, each, effect, inject, onCleanup, onMount, provide } from 'dawnwing'
 import { createSteps } from '../shared/steps'
 import { captureMouse, createHeld } from './controls'
 import { drawPixels, REMOTE } from './drawings'
-import { ShiftContext, type Visit } from './shift'
+import { ShiftContext, type Visit } from './shift.store'
 import { createStage, StageContext } from './stage'
 import { DoorFigure, ItemFigure, RobotFigure, SparkFigure } from './Things'
-
-const styles = css`
-  :scope {
-    position: relative;
-    height: 100%;
-    overflow: hidden;
-    touch-action: none;
-    user-select: none;
-    container-type: size;
-  }
-  .view {
-    height: 100%;
-  }
-  canvas {
-    image-rendering: pixelated;
-  }
-  .view > canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  .aim {
-    position: absolute;
-    inset: 50% auto auto 50%;
-    width: 6px;
-    height: 6px;
-    margin: -3px;
-    background: #6cf0e4;
-  }
-  .remote {
-    position: absolute;
-    bottom: -4cqh;
-    /* To the right, because what you aim at is in the middle. */
-    left: calc(50% - 6cqh);
-    width: 46cqh;
-    height: 46cqh;
-    pointer-events: none;
-  }
-  .remote canvas {
-    width: 100%;
-    height: 100%;
-  }
-  .beam,
-  .wound {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .beam {
-    background: #6cf0e4;
-    clip-path: polygon(50% 49.8%, 50% 50.2%, calc(50% + 16cqh) 64%, calc(50% + 18cqh) 61%);
-  }
-  .wound {
-    background: #ff3b2f;
-  }
-  .pad {
-    display: none;
-    position: absolute;
-    inset: auto 0 0;
-    justify-content: space-between;
-    align-items: end;
-    padding: 1rem;
-  }
-  .moves {
-    display: grid;
-    grid-template: 'a up b' 'left down right' / 3.75rem 3.75rem 3.75rem;
-    gap: 0.4rem;
-  }
-  .pad button {
-    height: 3.75rem;
-    border: 0;
-    border-radius: 12px;
-    background: rgb(255 233 184 / 28%);
-    color: #ffe9b8;
-    font: inherit;
-    font-size: 1.25rem;
-    touch-action: none;
-  }
-  .pad .fire {
-    width: 6.5rem;
-    height: 6.5rem;
-    border-radius: 50%;
-    background: rgb(18 181 166 / 65%);
-    color: #ffffff;
-    font-weight: 700;
-  }
-  @media (pointer: coarse) {
-    .pad {
-      display: flex;
-    }
-    /* Between the buttons. */
-    .remote {
-      left: calc(50% - 6rem);
-      width: 14rem;
-      height: 14rem;
-    }
-    .beam {
-      clip-path: polygon(50% 49.8%, 50% 50.2%, calc(50% + 1.4rem) calc(100% - 12rem), calc(50% + 0.8rem) calc(100% - 12rem));
-    }
-  }
-`
+import styles from './Floor.css?scoped'
 
 const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches
 

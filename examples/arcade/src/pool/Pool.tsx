@@ -1,10 +1,10 @@
 import { component, css, each, inject, onCleanup, provide, signal, when } from 'dawnwing'
 import { Graphics } from 'pixi.js'
-import { areNeighbors, columnOf, COLUMNS, rowOf, ROWS } from './board'
+import { areNeighbors, columnOf, COLUMNS, rowOf, ROWS } from './board.model'
 import { Burst } from './Burst'
 import { Creature } from './Creature'
 import { CELL, onTick, PictureContext, type Picture } from './picture'
-import { RoundContext } from './round'
+import { RoundContext } from './round.store'
 
 const styles = css`
   :scope {

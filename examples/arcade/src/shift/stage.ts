@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { createContext, onCleanup } from 'dawnwing'
 import { CEILING, drawPixels, FLOOR, LAMP, TIRES, WALLS } from './drawings'
-import type { Level, WallKind } from './level'
-import { canSee, type World } from './world'
+import type { Level, WallKind } from './level.model'
+import { canSee, type World } from './world.model'
 
 /** The picture has this many rows, like the games of the time. The browser makes it larger. */
 const ROWS = 240

@@ -1,0 +1,70 @@
+:scope,
+.map {
+  height: 100%;
+}
+
+.leaflet-container {
+  background: #13293a;
+  font: inherit;
+}
+
+.leaflet-bar a,
+.leaflet-control-layers {
+  border: 0;
+  background: #0d1f2c;
+  color: #e6eef3;
+}
+
+.leaflet-bar a.leaflet-disabled {
+  background: #0d1f2c;
+  color: #5f7787;
+}
+
+.leaflet-control-layers {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.8125rem;
+}
+
+.leaflet-container .leaflet-control-attribution {
+  background: rgb(13 31 44 / 85%);
+  font-size: 0.75rem;
+  color: #9fb4c2;
+}
+
+.leaflet-container .leaflet-control-attribution a {
+  color: #cfdde6;
+}
+
+.leaflet-tooltip {
+  border: 0;
+  background: #0d1f2c;
+  color: #e6eef3;
+  font-size: 0.8125rem;
+}
+
+.leaflet-tooltip::before {
+  display: none;
+}
+
+.ripple {
+  border: 2px solid #ffd0a3;
+  border-radius: 50%;
+  animation: ripple 1.6s ease-out 4 both;
+}
+
+@keyframes ripple {
+  from {
+    transform: scale(0.1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple {
+    animation: none;
+  }
+}

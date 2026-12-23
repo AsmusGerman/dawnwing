@@ -1,4 +1,4 @@
-import type { ItemKind, RobotKind, WallKind } from './level'
+import type { ItemKind, RobotKind, WallKind } from './level.model'
 
 /** Everything is drawn here, on squares of 64 by 64, with nothing but rectangles. */
 type Rectangle = [color: string, x: number, y: number, width: number, height: number]

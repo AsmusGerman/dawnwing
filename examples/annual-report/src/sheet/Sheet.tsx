@@ -1,86 +1,9 @@
-import { component, css, each, inject, when } from 'dawnwing'
-import { DeskContext, selectionName } from '../desk'
+import { component, each, inject, when } from 'dawnwing'
+import { DeskContext, selectionName } from './desk.store'
 import { CellError } from '../formula/values'
-import { WorkbookContext } from '../workbook'
+import { WorkbookContext } from '../workbook/workbook.store'
 import { Grid } from './Grid'
-
-const styles = css`
-  :scope {
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    min-height: 0;
-    min-width: 0;
-  }
-  .bar {
-    display: grid;
-    grid-template-columns: 5.5rem 1fr auto auto;
-    border-bottom: 1px solid #d5dce2;
-    background: white;
-  }
-  .bar > * {
-    min-width: 0;
-    border: 0;
-    border-right: 1px solid #d5dce2;
-    padding: 0.5rem 0.75rem;
-    font: inherit;
-    font-size: 0.875rem;
-    background: none;
-    color: inherit;
-  }
-  .bar button {
-    cursor: pointer;
-  }
-  .bar button:hover:enabled {
-    background: #edf3fa;
-  }
-  .bar button:disabled {
-    color: #8b98a3;
-    cursor: default;
-  }
-  output {
-    font-variant-numeric: tabular-nums;
-  }
-  footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 1.5rem;
-    border-top: 1px solid #d5dce2;
-    background: #f2f5f7;
-    font-size: 0.8125rem;
-  }
-  [role='tablist'] {
-    display: flex;
-    overflow-x: auto;
-  }
-  [role='tab'] {
-    border: 0;
-    border-right: 1px solid #d5dce2;
-    padding: 0.55rem 0.9rem;
-    background: none;
-    color: #44525e;
-    font: inherit;
-    cursor: pointer;
-  }
-  [role='tab']:hover {
-    background: #e6ecf1;
-  }
-  [role='tab'][aria-selected='true'] {
-    background: white;
-    color: #17212b;
-    font-weight: 650;
-    box-shadow: inset 0 -2px #257de0;
-  }
-  .status {
-    padding: 0.55rem 0.9rem;
-    color: #44525e;
-    font-variant-numeric: tabular-nums;
-  }
-  :is(button, input):focus-visible {
-    outline: 2px solid #257de0;
-    outline-offset: -2px;
-  }
-`
+import styles from './Sheet.css?scoped'
 
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
 

@@ -1,6 +1,6 @@
 import { onCleanup } from 'dawnwing'
 import { onPage } from '../shared/listen'
-import type { Controls } from './world'
+import type { Controls } from './world.model'
 
 type Action = 'forward' | 'back' | 'left' | 'right' | 'turn left' | 'turn right' | 'fire'
 

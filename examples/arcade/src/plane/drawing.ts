@@ -1,5 +1,5 @@
 import type Phaser from 'phaser'
-import { GROUND, SKY, TOWER, type Tower } from './rules'
+import { GROUND, SKY, TOWER, type Tower } from './plane.model'
 
 /** Everything looks cut out of colored paper: flat colors, and one darker side for each fold. */
 

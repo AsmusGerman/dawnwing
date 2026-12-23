@@ -2,7 +2,7 @@ import { component } from 'dawnwing'
 import { router } from 'dawnwing/router'
 import { GamePage } from './GamePage'
 import { plane, pool, routes, shift } from './games'
-import { Home } from './Home'
+import { Home } from './home/Home'
 
 export const App = component(() => {
   const pages = router(routes)

@@ -1,7 +1,8 @@
-import { component, computed, css, each, signal, when } from 'dawnwing'
-import { MONTHS } from '../company'
-import { shortMoney } from '../format'
+import { component, computed, each, signal, when } from 'dawnwing'
+import { MONTHS } from '../workbook/company.model'
+import { shortMoney } from '../workbook/format'
 import { barPath, elementWidth, ticksFor } from './measure'
+import styles from './MonthChart.css?scoped'
 
 export interface Series {
   name: string
@@ -9,75 +10,6 @@ export interface Series {
   /** One number per month. */
   values: number[]
 }
-
-const styles = css`
-  :scope {
-    position: relative;
-  }
-  svg {
-    display: block;
-    width: 100%;
-    outline: none;
-    overflow: visible;
-  }
-  svg:focus-visible {
-    outline: 2px solid #257de0;
-    outline-offset: 4px;
-  }
-  text {
-    fill: #666;
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-  }
-  .note {
-    fill: #191919;
-    font-weight: 600;
-  }
-  .line {
-    stroke: #e7e7e7;
-  }
-  .base {
-    stroke: #c2c2c2;
-  }
-  .band {
-    fill: transparent;
-  }
-  .band.on {
-    fill: rgb(37 125 224 / 9%);
-  }
-  .tip {
-    position: absolute;
-    z-index: 5;
-    top: 0;
-    min-width: 9.5rem;
-    padding: 0.5rem 0.75rem;
-    border-radius: 6px;
-    background: white;
-    box-shadow: 0 0 0 1px rgb(11 11 11 / 10%), 0 6px 18px rgb(11 11 11 / 14%);
-    font-size: 0.75rem;
-    pointer-events: none;
-  }
-  .tip p {
-    margin: 0 0 0.25rem;
-    color: #666;
-  }
-  .tip div {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-  .tip i {
-    width: 10px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--color);
-  }
-  .tip b {
-    margin-left: auto;
-    padding-left: 0.75rem;
-    font-variant-numeric: tabular-nums;
-  }
-`
 
 const HEIGHT = 208
 const TOP = 16

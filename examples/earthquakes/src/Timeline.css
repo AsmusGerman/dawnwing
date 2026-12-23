@@ -1,0 +1,85 @@
+:scope {
+  position: relative;
+  padding: 0.6rem 1rem 0.5rem;
+  background: #0d1f2c;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.25rem;
+  align-items: baseline;
+  font-size: 0.8125rem;
+  color: #9fb4c2;
+}
+
+h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: #e6eef3;
+}
+
+.depths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.depths li::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--color);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  outline: none;
+}
+
+svg:focus-visible {
+  outline: 2px solid #ffd0a3;
+  outline-offset: 2px;
+}
+
+text {
+  fill: #9fb4c2;
+  font-size: 11px;
+}
+
+.rest {
+  stroke: #3c5a6e;
+}
+
+.spikes {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.chosen {
+  stroke: white;
+  stroke-width: 3;
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% - 1.4rem);
+  z-index: 1000;
+  max-width: 17rem;
+  transform: translateX(-50%);
+  padding: 0.45rem 0.7rem;
+  border-radius: 6px;
+  background: #e6eef3;
+  color: #13293a;
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
