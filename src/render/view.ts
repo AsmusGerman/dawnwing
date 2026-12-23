@@ -2,7 +2,7 @@ import { Effect } from '../lifetime/effect'
 import { enterScope, leaveScope, requireScope, Scope } from '../lifetime/scope'
 import { pauseTracking, Readable, resumeTracking, State, type ReadonlySignal } from '../signals/signals'
 import { childrenOf, isLazyChildren } from './children'
-import { place } from './insert'
+import { Slot } from './insert'
 import { rowsThatStay } from './moves'
 import { Block, createAnchor, moveRange, removeRange, type Renderable } from './renderable'
 
@@ -111,7 +111,7 @@ class Rows<T> extends Effect {
 
   private keysOf(items: readonly T[]): Key[] {
     const keys = items.map(this.key)
-    if (new Set(keys).size !== keys.length) {
+    if (keys.length > 1 && new Set(keys).size !== keys.length) {
       const repeated = keys.find((key, index) => keys.indexOf(key) !== index)
       throw new Error(`[dawnwing] Two items have the key ${String(repeated)}. Keys must be unique within a list.`)
     }
@@ -230,12 +230,20 @@ class Rows<T> extends Effect {
       return
     }
 
-    // Several nodes, or content that can change: mark where the row starts and ends.
-    const fragment = document.createDocumentFragment()
-    row.first = fragment.appendChild(createAnchor())
-    row.last = fragment.appendChild(createAnchor())
-    place(fragment, content, row.last)
-    parent.insertBefore(fragment, before)
+    // A slot shows anything. Most content never changes itself, and then its own nodes mark where
+    // the row starts and ends.
+    const slot = new Slot(parent, before, typeof content === 'function' ? content : () => content, false)
+    try {
+      slot.start()
+    } catch (error) {
+      slot.remove()
+      throw error
+    }
+    row.first = slot.first!
+    row.last = slot.last!
+    if (!slot.canChange()) return
+    row.first = parent.insertBefore(createAnchor(), row.first)
+    row.last = parent.insertBefore(createAnchor(), row.last.nextSibling)
   }
 
   private contentOf(row: Row<T>): Renderable {

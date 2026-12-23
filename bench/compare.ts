@@ -24,7 +24,7 @@ const PRECISE_CLOCK = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'require-corp',
 }
-const VARIANTS = ['plain', 'components']
+const VARIANTS = ['plain', 'components', 'states']
 
 type Samples = Map<string, number[]>
 
@@ -88,7 +88,7 @@ function print(current: Samples, base: Samples | undefined): void {
       continue
     }
     const before = typical(base.get(step)!)
-    const change = Math.round((now / before - 1) * 100)
+    const change = now === before ? 0 : Math.round((now / before - 1) * 100)
     console.log(`| ${step} | ${before.toFixed(2)} ms | ${now.toFixed(2)} ms | ${change > 0 ? '+' : ''}${change}% |`)
   }
 }

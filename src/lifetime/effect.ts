@@ -24,6 +24,11 @@ export abstract class Effect extends Scope {
     if (this.isDisposed) this.reaction.stop()
   }
 
+  /** Whether it will ever run again: not if it read no signals. */
+  canChange(): boolean {
+    return this.reaction.deps !== undefined
+  }
+
   /** Called by the signal engine. */
   react(): void {
     this.clear()
