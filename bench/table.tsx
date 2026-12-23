@@ -1,4 +1,4 @@
-import { component, flush, mount, signal, view, when, type ReadonlySignal } from 'dawnwing'
+import { component, flush, mount, selector, signal, view, when, type ReadonlySignal } from 'dawnwing'
 
 /** The page that the benchmark drives: a table of rows, as plain tags, as components, and with a `when` in each row. */
 
@@ -44,6 +44,7 @@ const rowWithStates = (row: ReadonlySignal<Row>) => {
 }
 
 const Table = component(() => {
+  const chosen = variant === 'selector' ? selector(() => selected.get()) : undefined
   const Rows = view(() => rows.get(), (row) => row.id)
   return (
     <table>
@@ -53,7 +54,14 @@ const Table = component(() => {
             ? (row) => <TableRow row={row} isSelected={selected.get() === row.get().id} />
             : variant === 'states'
               ? rowWithStates
-              : plainRow}
+              : chosen
+                ? (row) => (
+                    <tr class={chosen(row.get().id) ? 'selected' : null}>
+                      <td>{row.get().id}</td>
+                      <td><a onClick={() => selected.set(row.get().id)}>{row.get().label}</a></td>
+                    </tr>
+                  )
+                : plainRow}
         </Rows>
       </tbody>
     </table>
@@ -110,6 +118,7 @@ const steps: Record<string, { run(): void; undo?(): void; times: number }> = {
 function measure(): Record<string, number> {
   const results: Record<string, number> = {}
   for (const [name, { run, undo, times }] of Object.entries(steps)) {
+    if (variant === 'states' && (name === 'select' || name === 'update every 10th')) continue
     update(() => create(1000))
     if (name.startsWith('create')) update(() => [])
     const durations: number[] = []
@@ -118,6 +127,9 @@ function measure(): Record<string, number> {
       run()
       durations.push(performance.now() - start)
       undo?.()
+    }
+    if (name === 'select' && document.querySelector('tr.selected td')?.textContent !== String(selected.get())) {
+      throw new Error('Incorrect row selection')
     }
     results[name] = durations.sort((a, b) => a - b)[Math.floor(times / 2)]!
   }
