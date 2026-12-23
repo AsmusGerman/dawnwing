@@ -30,7 +30,7 @@ export function afterUpdates(callback: () => void): void {
 }
 
 function schedule(): void {
-  if (scheduled || flushing) return
+  if (scheduled) return
   scheduled = true
   queueMicrotask(flush)
 }
@@ -41,20 +41,19 @@ function schedule(): void {
  */
 export function flush(): void {
   if (flushing) return
-  scheduled = false
-  flushing = true
+  flushing = scheduled = true
 
   try {
-    for (let round = 0; pending.length > 0 || afterwards.length > 0; round++) {
+    for (let round = 0; pending.length || afterwards.length; round++) {
       if (round === MAX_ROUNDS) {
         pending.length = afterwards.length = 0
         throw new Error('[dawnwing] Updates never settle. Check effects.')
       }
-      if (pending.length > 0) runRound()
+      if (pending.length) runRound()
       else runAfterwards()
     }
   } finally {
-    flushing = false
+    flushing = scheduled = false
   }
 }
 
