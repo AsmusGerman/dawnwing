@@ -135,6 +135,15 @@ describe('selector', () => {
     selected.set(2)
     flush()
     expect(label.get()).toBe('on')
+
+    // And keeps following when it is shown later.
+    const { text } = render(() => <p>{label.get()}</p>)
+    selected.set(3)
+    flush()
+    expect(text()).toBe('off')
+    selected.set(2)
+    flush()
+    expect(text()).toBe('on')
   })
 
   test('updates only the two rows that change', () => {

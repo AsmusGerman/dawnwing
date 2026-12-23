@@ -12,7 +12,7 @@ class IsSelected<K> extends State<boolean> {
   }
 
   unwatched(): void {
-    this.known.delete(this.key)
+    if (this.known.get(this.key) === this) this.known.delete(this.key)
     // A computed may remember this answer. It must not trust it: nobody updates it any more.
     this.set(undefined as never)
   }
