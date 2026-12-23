@@ -40,16 +40,15 @@ function schedule(): void {
  * Useful in tests, and before measuring layout.
  */
 export function flush(): void {
-  scheduled = false
   if (flushing) return
+  scheduled = false
   flushing = true
 
   try {
     for (let round = 0; pending.length > 0 || afterwards.length > 0; round++) {
       if (round === MAX_ROUNDS) {
-        pending = []
-        afterwards = []
-        throw new Error('[dawnwing] Updates never settle. Check for effect cycles.')
+        pending.length = afterwards.length = 0
+        throw new Error('[dawnwing] Updates never settle. Check effects.')
       }
       if (pending.length > 0) runRound()
       else runAfterwards()
@@ -69,23 +68,19 @@ function runRound(): void {
   if (!inOrder) jobs.sort((a, b) => a.id - b.id)
   inOrder = true
 
-  try {
-    for (const job of jobs) {
+  for (const job of jobs) {
+    try {
+      job.update()
+    } catch (error) {
+      // One broken effect must not stop the others.
       try {
-        job.update()
-      } catch (error) {
-        // One broken effect must not stop the others.
-        try {
-          job.fail(error)
-        } catch (secondary) {
-          reportError(secondary)
-        }
+        job.fail(error)
+      } catch (secondary) {
+        reportError(secondary)
       }
     }
-  } finally {
-    // Release references even if reporting an error fails. Newly queued jobs use the other buffer.
-    jobs.length = 0
   }
+  jobs.length = 0
 }
 
 function runAfterwards(): void {
