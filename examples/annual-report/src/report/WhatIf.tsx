@@ -56,10 +56,10 @@ export const WhatIf = component(() => {
             {label} <b>{sayChange(change())}</b>
             <input
               type="range"
-              min="-20"
-              max="20"
-              step="1"
-              value={String(Math.round(change() * 100))}
+              min={-20}
+              max={20}
+              step={1}
+              value={Math.round(change() * 100)}
               onInput={(event) => {
                 before ??= cell.raw.get()
                 book.preview(cell, `${event.currentTarget.value}%`)

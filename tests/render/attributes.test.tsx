@@ -34,6 +34,18 @@ describe('attributes', () => {
     expect(button.style.color).toBe('')
   })
 
+  test('take numbers where HTML has text', () => {
+    const amount = signal(5)
+    const { find } = render(() => <input id={7} type="range" min={-10} max={10} value={amount.get()} />)
+    const input = find<HTMLInputElement>('input')
+    expect([input.id, input.min, input.value]).toEqual(['7', '-10', '5'])
+    amount.set(-2)
+    flush()
+    expect(input.value).toBe('-2')
+    // @ts-expect-error signals must be read
+    void (() => <input value={amount} />)
+  })
+
   test('creates SVG elements that work', () => {
     const size = signal(5)
     const Shape = component(() => <circle r={size.get()} class="dot" />)

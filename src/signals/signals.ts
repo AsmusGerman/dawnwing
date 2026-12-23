@@ -60,6 +60,12 @@ let runningReactions = 0
 let changes = 0
 /** Whether a computed is letting go of others, and may ask them again later. */
 let isResting = false
+/** How often a computed needed itself. Until the first time, there is no need to look for circles. */
+let circles = 0
+/** How many checks are going on, one inside the other. */
+let checks = 0
+/** Lost their last watcher during a check, which may still need them. Afterwards they let go. */
+let left: Computed<unknown>[] = []
 
 const { link, unlink, propagate, checkDirty, shallowPropagate } = createReactiveSystem({
   update: (node: GraphNode) => node.refresh?.() ?? false,
@@ -79,6 +85,40 @@ function dropStaleDependencies(node: ReactiveNode): void {
 function dropAllDependencies(node: ReactiveNode): void {
   node.depsTail = undefined
   dropStaleDependencies(node)
+}
+
+/** Whether a node that has to be checked leads back to itself. Checking it would never end. */
+function isInCircle(node: ReactiveNode, open = new Set<ReactiveNode>(), done = new Set<ReactiveNode>()): boolean {
+  if (open.has(node)) return true
+  if (done.has(node)) return false
+  open.add(node)
+  for (let edge = node.deps; edge; edge = edge.nextDep) {
+    if (edge.dep.flags & PENDING && isInCircle(edge.dep, open, done)) return true
+  }
+  open.delete(node)
+  done.add(node)
+  return false
+}
+
+/** Whether something that `node` read has changed. */
+function hasChanged(node: ReactiveNode): boolean {
+  if (!node.deps) return false
+  // In a circle, calculate again: that ends, because a computed that is running refuses to be read.
+  if (circles && isInCircle(node)) return true
+  checks++
+  try {
+    return checkDirty(node.deps, node)
+  } finally {
+    checks--
+  }
+}
+
+/** For who is reading: call it when it depends on what it read, or that may be let go too. */
+function letGo(): void {
+  if (checks || left.length === 0) return
+  const nodes = left
+  left = nodes.filter((node) => node.flags & RUNNING)
+  for (const node of nodes) if (!node.subs && !(node.flags & RUNNING)) node.rest()
 }
 
 /** Makes whoever is reading now depend on `node`. */
@@ -187,20 +227,27 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
   /** What it calculated, or the error if it failed. */
   value: unknown = undefined
   #failed = false
-  /** Only while nobody listens. See `rest`. */
-  // Alternating source and value slots avoid one object per dependency.
+  /** What it read and what that said, in turns. Only while nobody listens. See `rest`. */
   #memories: unknown[] | undefined = undefined
   #restedAt = 0
+  /** `changes` at the time that its value changed. */
+  #changedAt = -1
 
   constructor(private readonly calculate: () => T) {
     super()
   }
 
   get(): T {
-    if (this.flags & RUNNING) throw new Error('[dawnwing] A computed signal cannot read itself.')
-    if (this.#isOutOfDate() && this.refresh() && this.subs) shallowPropagate(this.subs)
+    if (this.flags & RUNNING) {
+      circles++
+      // Whoever reads it has to know when the circle opens again.
+      track(this)
+      throw new Error('[dawnwing] A computed signal cannot read itself, directly or through others.')
+    }
+    if (this.#isOutOfDate()) this.refresh()
     if (tracking.reader) track(this)
-    else if (!this.subs) this.#rest()
+    else if (!this.subs) this.rest()
+    letGo()
     if (this.#failed) throw this.value
     return this.value as T
   }
@@ -213,18 +260,21 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
     if (this.#memories) return !this.#wake()
     if (this.flags & DIRTY) return true
     if (!(this.flags & PENDING)) return false
-    if (this.deps && checkDirty(this.deps, this)) return true
+    if (hasChanged(this)) return true
     this.flags &= ~PENDING
     return false
   }
 
   refresh(): boolean {
+    // Whoever asks depends on it, and may be what it is reading now. Calculating that again tells.
+    if (this.flags & RUNNING) return true
     const value = this.value
     const failed = this.#failed
     const outerReader = tracking.reader
     tracking.reader = this
     this.depsTail = undefined
-    this.flags = MUTABLE | RUNNING
+    // Dirty until it is done, so that it does not pass for up to date in the meantime.
+    this.flags = MUTABLE | RUNNING | DIRTY
     readCycle++
 
     try {
@@ -236,16 +286,31 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
       this.#failed = true
     } finally {
       tracking.reader = outerReader
-      this.flags &= ~RUNNING
       this.#memories = undefined
+      // Still running: one of them may be itself, and then nobody watches it for a moment.
       dropStaleDependencies(this)
+      this.flags = MUTABLE
     }
 
-    return failed !== this.#failed || !Object.is(value, this.value)
+    const isChanged = failed !== this.#failed || !Object.is(value, this.value)
+    // The engine does this too, but not if it thinks that only one is watching. In a circle, others may
+    // have left since it looked.
+    if (isChanged) {
+      this.#changedAt = changes
+      if (this.subs) shallowPropagate(this.subs)
+    }
+    // In a circle, this may be the second time for the same change. Whoever asks has not heard of it.
+    return isChanged || (circles > 0 && this.#changedAt === changes)
   }
 
   unwatched(): void {
-    if (isResting && !(this.flags & (DIRTY | PENDING))) return this.#rest()
+    if (checks) {
+      left.push(this)
+      return
+    }
+    // In a circle, the last one that watched can leave while this is still being calculated.
+    if (this.flags & RUNNING) return
+    if (isResting) return this.rest()
     if (!this.deps) return
     dropAllDependencies(this)
     this.flags = MUTABLE | DIRTY
@@ -255,8 +320,18 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
    * Nobody is listening. Signals must not keep this computed alive, so it lets go of them. It
    * remembers what they said, to know later whether its value is still right.
    */
-  #rest(): void {
+  rest(): void {
     if (!this.deps) return
+    if (checks) {
+      left.push(this)
+      return
+    }
+    if (this.flags & (DIRTY | PENDING)) {
+      // What it read may have changed since.
+      dropAllDependencies(this)
+      this.flags = MUTABLE | DIRTY
+      return
+    }
     this.#memories = []
     for (let edge: Edge = this.deps; edge; edge = edge.nextDep) {
       const source = edge.dep as RememberedSource
@@ -277,6 +352,7 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
     tracking.reader &&= this
     this.#memories = undefined
     this.depsTail = undefined
+    this.flags |= RUNNING
     readCycle++
     try {
       for (let i = 0; i < memories.length; i += 2) {
@@ -287,6 +363,7 @@ export class Computed<T> extends Readable<T> implements GraphNode, Reader {
       return false
     } finally {
       tracking.reader = outerReader
+      this.flags &= ~RUNNING
     }
     if (!tracking.reader) {
       this.#memories = memories
@@ -331,13 +408,14 @@ export class Reaction implements GraphNode, Job, Reader {
         this.flags &= ~RUNNING
         dropStaleDependencies(this)
       }
+      letGo()
     }
   }
 
   update(): void {
     const { flags } = this
     if (flags === IDLE) return
-    if (flags & DIRTY || (flags & PENDING && this.deps && checkDirty(this.deps, this))) this.start()
+    if (flags & DIRTY || (flags & PENDING && hasChanged(this))) this.start()
     else this.flags = WATCHING
   }
 
