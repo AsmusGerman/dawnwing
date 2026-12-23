@@ -22,9 +22,14 @@ export function dawnwing({ doctor = true }: DawnwingOptions = {}): Plugin {
     enforce: 'pre',
 
     config: () => ({
-      // Vite looks for dependencies before our transform runs. Without this, and without a
-      // tsconfig.json, it takes the tags for React's and complains that React is missing.
-      optimizeDeps: { rolldownOptions: { transform: { jsx: 'preserve' } } },
+      optimizeDeps: {
+        // Vite looks for dependencies before our transform runs, so it would bundle what you import
+        // and not what we add. Then there are two copies of the library, and tags do not work.
+        exclude: ['dawnwing'],
+        // Without this, and without a tsconfig.json, it takes the tags for React's and complains
+        // that React is missing.
+        rolldownOptions: { transform: { jsx: 'preserve' } },
+      },
     }),
 
     configResolved(config) {

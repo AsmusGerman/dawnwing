@@ -1,0 +1,17 @@
+{
+  "name": "try-dawnwing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "doctor": "dawnwing doctor"
+  },
+  "dependencies": {
+    "dawnwing": "file:./dawnwing.tgz"
+  },
+  "devDependencies": {
+    "typescript": "^6",
+    "vite": "^8"
+  }
+}

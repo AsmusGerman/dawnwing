@@ -86,6 +86,23 @@ bun add -d vite@8 typescript@6 > /dev/null
 bunx tsc
 bunx vite build --logLevel warn
 
+# While developing, every file has to get the same copy of the library. Vite may bundle some of it
+# beforehand, and then what our compiler adds comes from another copy.
+cat > one-copy.mjs <<'JS'
+import { createServer } from 'vite'
+
+const server = await createServer({ logLevel: 'error', server: { port: 0 } })
+await server.listen()
+const { code } = await server.transformRequest('/main.tsx')
+await server.close()
+const files = [...code.matchAll(/from "([^"]*dawnwing[^"]*)"/g)].map(([, file]) => file)
+if (files.length < 3 || files.some((file) => file.includes('/.vite/deps/'))) {
+  console.error('Vite serves more than one copy of the library:', files)
+  process.exit(1)
+}
+JS
+node one-copy.mjs
+
 # The command has to run in Node, and to tell a healthy project from a sick one.
 node node_modules/.bin/dawnwing doctor
 echo "import { signal } from 'dawnwing'; const list = signal([1]); list.get().push(2)" > sick.ts
