@@ -9,6 +9,7 @@ export interface Job {
 const MAX_ROUNDS = 1000
 
 let pending: Job[] = []
+let spare: Job[] = []
 let afterwards: (() => void)[] = []
 let inOrder = true
 let scheduled = false
@@ -60,24 +61,30 @@ export function flush(): void {
 
 function runRound(): void {
   const jobs = pending
-  pending = []
+  pending = spare
+  spare = jobs
 
   // Parents are created before their children, so running in creation order lets
   // a parent dispose a child before that child does useless work.
   if (!inOrder) jobs.sort((a, b) => a.id - b.id)
   inOrder = true
 
-  for (const job of jobs) {
-    try {
-      job.update()
-    } catch (error) {
-      // One broken effect must not stop the others.
+  try {
+    for (const job of jobs) {
       try {
-        job.fail(error)
-      } catch (secondary) {
-        reportError(secondary)
+        job.update()
+      } catch (error) {
+        // One broken effect must not stop the others.
+        try {
+          job.fail(error)
+        } catch (secondary) {
+          reportError(secondary)
+        }
       }
     }
+  } finally {
+    // Release references even if reporting an error fails. Newly queued jobs use the other buffer.
+    jobs.length = 0
   }
 }
 
