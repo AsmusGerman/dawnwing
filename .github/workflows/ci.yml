@@ -93,3 +93,10 @@ jobs:
       - name: Compare DOM workloads in Chromium
         run: set -o pipefail; bun bench/compare-dom.mjs | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+      - name: Measure shop journey
+        shell: bash
+        run: |
+          set -o pipefail
+          bun run build
+          (cd examples/shop && bun run build)
+          bun bench/shop.mjs | tee -a "$GITHUB_STEP_SUMMARY"
