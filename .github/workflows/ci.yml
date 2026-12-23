@@ -49,6 +49,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run check:package
+      - run: bun run trial
       - run: bun run build
         working-directory: examples/shop
 
