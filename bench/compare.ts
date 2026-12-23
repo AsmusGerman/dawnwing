@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { chromium, type Browser } from 'playwright'
 import { build, preview, type PreviewServer } from 'vite'
-import { dawnwing } from '../src/compiler/vite.ts'
+import { pathToFileURL } from 'node:url'
 
 const MAX_SLOWDOWN = 1.2
 /** Below this, a difference is noise that nobody can notice. In milliseconds. */
@@ -24,15 +24,21 @@ const PRECISE_CLOCK = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'require-corp',
 }
-const VARIANTS = ['plain', 'components', 'states']
+const VARIANTS = ['plain', 'components', 'states', 'selector']
 
 type Samples = Map<string, number[]>
 
-const { values: options } = parseArgs({ options: { base: { type: 'string' } } })
+const { values: options } = parseArgs({ options: { base: { type: 'string' }, mode: { type: 'string', default: 'full' } } })
 const here = resolve(import.meta.dirname, '..')
 const output = await mkdtemp(join(tmpdir(), 'dawnwing-bench-'))
 
 async function serve(name: string, library: string): Promise<PreviewServer> {
+  const mode = options.mode
+  if (mode !== 'full' && mode !== 'runtime' && mode !== 'compiler') throw new Error('Use full, runtime or compiler')
+  const compiler = mode === 'runtime' ? here : library
+  const { dawnwing } = await import(pathToFileURL(join(compiler, 'src/compiler/vite.ts')).href)
+  if (mode === 'compiler') library = here
+  console.log(name, { mode, compiler, runtime: library })
   const outDir = join(output, name)
   const alias = [
     { find: 'dawnwing/runtime', replacement: join(library, 'src/render/runtime.ts') },
