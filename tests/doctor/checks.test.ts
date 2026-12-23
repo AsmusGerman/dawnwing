@@ -170,9 +170,12 @@ const cases: Record<string, Cases> = {
   'index-as-key': {
     sick: {
       each: inComponent('const list = each(() => tasks.get(), (_, i) => i)', '<list.items />'),
+      'block arrow': inComponent('const list = each(() => tasks.get(), (_, i) => { return i })', '<list.items />'),
+      'function expression': inComponent('const List = view(() => tasks.get(), function (_, i) { return String(i) })', '<List />'),
       'as text': inComponent('const List = view(() => tasks.get(), (task, index) => String(index))', '<List />'),
     },
     healthy: {
+      'block with item key': inComponent('const list = each(() => tasks.get(), (task, i) => { return task.id })', '<list.items />'),
       'its own id': inComponent('const list = each(() => tasks.get(), (task) => task.id)', '<list.items />'),
       'part of the key': inComponent('const list = each(() => tasks.get(), (task, i) => task.name + i)', '<list.items />'),
       'a list that never changes': inComponent('const list = each(() => ["a", "b"], (_, i) => i)', '<list.items />'),
