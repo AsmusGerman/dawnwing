@@ -33,7 +33,27 @@ interface GraphNode extends ReactiveNode {
   unwatched?(): void
 }
 
-let activeReader: ReactiveNode | undefined
+/** A computed or a reaction: something that reads. */
+interface Reader extends ReactiveNode {
+  /** Makes it depend on a signal of another copy. The same function in all readers of one copy. */
+  readonly follow: (this: Reader, source: Watchable) => void
+}
+
+/** What a copy of Dawnwing needs to know about a signal of another. */
+interface Watchable {
+  watch(onChange: () => void): () => void
+}
+
+/**
+ * A page can have more than one copy of Dawnwing, for example when two widgets were built apart.
+ * Each copy has its own graph. They share only who is reading now, and use only `Reader` and
+ * `Watchable` of each other, so their versions may differ.
+ */
+const tracking = ((globalThis as Record<symbol, unknown>)[Symbol.for('dawnwing.tracking')] ??= {
+  reader: undefined,
+}) as { reader: Reader | undefined }
+const IS_SIGNAL = Symbol.for('dawnwing.signal')
+
 let readCycle = 0
 let runningReactions = 0
 /** Goes up with every change to any signal. */
@@ -61,9 +81,38 @@ function dropAllDependencies(node: ReactiveNode): void {
   dropStaleDependencies(node)
 }
 
-/** Base class of everything readable, so that `isSignal` is one cheap check. */
-export abstract class Readable<T> implements ReadonlySignal<T> {
+/** Makes whoever is reading now depend on `node`. */
+function track(node: State<unknown> | Computed<unknown>): void {
+  const { reader } = tracking
+  if (!reader) return
+  if (reader.follow === follow) link(node, reader, readCycle)
+  else reader.follow(node)
+}
+
+/** Base class of everything readable. */
+export abstract class Readable<T> implements ReadonlySignal<T>, Watchable {
   abstract get(): T
+
+  get [IS_SIGNAL](): true {
+    return true
+  }
+
+  /** For other copies of Dawnwing: calls `onChange` now and after each change, until the result is called. */
+  watch(onChange: () => void): () => void {
+    const reaction = new Reaction({
+      react: () => {
+        try {
+          this.get()
+        } catch {
+          // Whoever reads it will get the error too.
+        }
+        onChange()
+      },
+      fail: reportError,
+    })
+    reaction.start()
+    return () => reaction.stop()
+  }
 }
 
 export class State<T> extends Readable<T> implements GraphNode, Signal<T> {
@@ -80,7 +129,7 @@ export class State<T> extends Readable<T> implements GraphNode, Signal<T> {
 
   get(): T {
     if (this.flags & DIRTY && this.refresh() && this.subs) shallowPropagate(this.subs)
-    if (activeReader) link(this, activeReader, readCycle)
+    track(this)
     return this.value
   }
 
@@ -100,13 +149,39 @@ export class State<T> extends Readable<T> implements GraphNode, Signal<T> {
   }
 }
 
+/** Stands in for a signal of another copy. Its own value only says that the signal changed. */
+class Relay extends State<object | undefined> {
+  private readonly stop: () => void
+
+  constructor(private readonly source: Watchable) {
+    super(undefined)
+    this.stop = source.watch(() => this.set({}))
+  }
+
+  unwatched(): void {
+    this.stop()
+    if (relays.get(this.source) === this) relays.delete(this.source)
+    // A computed may remember its value, and must not trust it.
+    this.set({})
+  }
+}
+
+const relays = new WeakMap<Watchable, Relay>()
+
+function follow(this: Reader, source: Watchable): void {
+  let relay = relays.get(source)
+  if (!relay) relays.set(source, (relay = new Relay(source)))
+  // `this` is reading now, so this makes it depend on the relay.
+  relay.get()
+}
+
 /** What a computed read, and the value it got. */
 interface Memory {
   source: State<unknown> | Computed<unknown>
   value: unknown
 }
 
-export class Computed<T> extends Readable<T> implements GraphNode {
+export class Computed<T> extends Readable<T> implements GraphNode, Reader {
   flags = MUTABLE | DIRTY
   subs: Edge = undefined
   subsTail: Edge = undefined
@@ -126,10 +201,14 @@ export class Computed<T> extends Readable<T> implements GraphNode {
   get(): T {
     if (this.flags & RUNNING) throw new Error('[dawnwing] A computed signal cannot read itself.')
     if (this.isOutOfDate() && this.refresh() && this.subs) shallowPropagate(this.subs)
-    if (activeReader) link(this, activeReader, readCycle)
+    if (tracking.reader) track(this)
     else if (!this.subs) this.rest()
     if (this.failed) throw this.value
     return this.value as T
+  }
+
+  get follow(): Reader['follow'] {
+    return follow
   }
 
   private isOutOfDate(): boolean {
@@ -143,8 +222,8 @@ export class Computed<T> extends Readable<T> implements GraphNode {
 
   refresh(): boolean {
     const { value, failed } = this
-    const outerReader = activeReader
-    activeReader = this
+    const outerReader = tracking.reader
+    tracking.reader = this
     this.depsTail = undefined
     this.flags = MUTABLE | RUNNING
     readCycle++
@@ -157,7 +236,7 @@ export class Computed<T> extends Readable<T> implements GraphNode {
       this.value = caught
       this.failed = true
     } finally {
-      activeReader = outerReader
+      tracking.reader = outerReader
       this.flags &= ~RUNNING
       this.memories = undefined
       dropStaleDependencies(this)
@@ -193,10 +272,10 @@ export class Computed<T> extends Readable<T> implements GraphNode {
 
   /** Returns whether the value is still right. If someone listens now, it follows its signals again. */
   private wake(): boolean {
-    if (!activeReader && this.restedAt === changes) return true
+    if (!tracking.reader && this.restedAt === changes) return true
     const memories = this.memories!
-    const outerReader = activeReader
-    activeReader &&= this
+    const outerReader = tracking.reader
+    tracking.reader &&= this
     this.memories = undefined
     this.depsTail = undefined
     readCycle++
@@ -205,9 +284,9 @@ export class Computed<T> extends Readable<T> implements GraphNode {
     } catch {
       return false
     } finally {
-      activeReader = outerReader
+      tracking.reader = outerReader
     }
-    if (!activeReader) {
+    if (!tracking.reader) {
       this.memories = memories
       this.restedAt = changes
     }
@@ -218,7 +297,7 @@ export class Computed<T> extends Readable<T> implements GraphNode {
 let nextId = 0
 
 /** Calls `owner.react` on start, and again after any signal it read has changed. */
-export class Reaction implements GraphNode, Job {
+export class Reaction implements GraphNode, Job, Reader {
   readonly id = nextId++
   flags = WATCHING
   subs: Edge = undefined
@@ -229,9 +308,13 @@ export class Reaction implements GraphNode, Job {
   /** `owner.react` is called on an object, not a closure, to save memory: there are many reactions. */
   constructor(private readonly owner: { react(): void; fail(error: unknown): void }) {}
 
+  get follow(): Reader['follow'] {
+    return follow
+  }
+
   start(): void {
-    const outerReader = activeReader
-    activeReader = this
+    const outerReader = tracking.reader
+    tracking.reader = this
     this.depsTail = undefined
     this.flags = WATCHING | RUNNING
     readCycle++
@@ -241,7 +324,7 @@ export class Reaction implements GraphNode, Job {
       this.owner.react()
     } finally {
       runningReactions--
-      activeReader = outerReader
+      tracking.reader = outerReader
       if (this.flags !== IDLE) {
         this.flags &= ~RUNNING
         dropStaleDependencies(this)
@@ -276,7 +359,7 @@ export function computed<T>(calculate: () => T): ReadonlySignal<T> {
 }
 
 export function isSignal(value: unknown): value is ReadonlySignal<unknown> {
-  return value instanceof Readable
+  return (value as Record<symbol, unknown> | null | undefined)?.[IS_SIGNAL] === true
 }
 
 /** Reads signals inside `fn` without subscribing to them. */
@@ -290,16 +373,16 @@ export function untracked<T>(fn: () => T): T {
 }
 
 /** `untracked` without a closure, for hot paths. Always pair it with `resumeTracking`. */
-export function pauseTracking(): ReactiveNode | undefined {
-  const reader = activeReader
-  activeReader = undefined
+export function pauseTracking(): Reader | undefined {
+  const reader = tracking.reader
+  tracking.reader = undefined
   return reader
 }
 
 export function isTracking(): boolean {
-  return activeReader !== undefined
+  return tracking.reader !== undefined
 }
 
-export function resumeTracking(reader: ReactiveNode | undefined): void {
-  activeReader = reader
+export function resumeTracking(reader: Reader | undefined): void {
+  tracking.reader = reader
 }
