@@ -1,4 +1,17 @@
-import { component, flush, mount, selector, signal, view, when, type ReadonlySignal } from 'dawnwing'
+import { computed, component, flush, mount, selector, signal, view, when, type ReadonlySignal } from 'dawnwing'
+
+// No table updates in this workload. Consume each result so the reads cannot be elided.
+function graphCycle(): void {
+  const input = signal(0)
+  const nodes = Array.from({ length: 1000 }, (_, i) => computed(() => input.get() + i))
+  for (let pass = 0; pass < 5; pass++) {
+    input.set(pass)
+    let sum = 0
+    for (const node of nodes) sum += node.get()
+    if (sum !== 499500 + 1000 * pass) throw new Error('Stale computed graph')
+  }
+}
+Object.assign(window, { graphCycle })
 
 /** The page that the benchmark drives: a table of rows, as plain tags, as components, and with a `when` in each row. */
 
