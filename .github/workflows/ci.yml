@@ -90,3 +90,6 @@ jobs:
       - name: Report memory after repeated row creation and cleanup
         run: set -o pipefail; bun run bench --memory | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+      - name: Compare DOM workloads in Chromium
+        run: set -o pipefail; bun bench/compare-dom.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
