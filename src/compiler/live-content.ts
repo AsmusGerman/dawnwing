@@ -19,6 +19,21 @@ export function liveContent(): PluginObj {
       Program: {
         enter(program) {
           program.traverse({
+            JSXOpeningElement({ node }) {
+              // Preserve component props, custom element properties and spread precedence.
+              if (!t.isJSXIdentifier(node.name) || !/^[a-z][a-z0-9]*$/.test(node.name.name)) return
+              if (node.attributes.some(attr => t.isJSXSpreadAttribute(attr))) return
+              for (const attr of node.attributes) {
+                if (!t.isJSXAttribute(attr) || !t.isJSXIdentifier(attr.name)) continue
+                if (!/^(?:id|title|class|data-[a-z0-9-]+|aria-[a-z0-9-]+)$/.test(attr.name.name)) continue
+                if (!t.isJSXExpressionContainer(attr.value)) continue
+                const value = attr.value.expression
+                if (!t.isTemplateLiteral(value)) continue
+                const literal = foldTemplate(value)
+                // Leave escaping, multiline values and entities to the expression path.
+                if (literal && /^[a-zA-Z0-9 _.:/-]+$/.test(literal.value)) attr.value = literal
+              }
+            },
             JSXExpressionContainer(container) {
               if (!container.parentPath.isJSXElement()) return
               const child = container.get('expression')
