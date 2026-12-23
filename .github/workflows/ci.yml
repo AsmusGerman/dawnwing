@@ -61,6 +61,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run check:package
+      - run: bun run check:create
       - run: bun run trial
       - run: for example in examples/*/; do (cd "$example" && bun run build); done
 

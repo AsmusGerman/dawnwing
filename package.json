@@ -77,6 +77,7 @@
     "test:watch": "vitest",
     "check": "bun run typecheck && bun run doctor && bun run test",
     "check:package": "scripts/check-package.sh",
+    "check:create": "scripts/check-create.sh",
     "trial": "scripts/make-trial.sh",
     "example": "scripts/example.sh",
     "bench": "bun bench/compare.ts",

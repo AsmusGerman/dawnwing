@@ -1,0 +1,64 @@
+/* Only for BookList. ":scope" is its <section>. */
+p {
+  color: var(--quiet);
+}
+
+input[type='search'] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+input::placeholder {
+  color: var(--quiet);
+}
+
+ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  border-bottom: 1px solid var(--line);
+}
+
+label {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.7rem 0;
+  cursor: pointer;
+}
+
+input[type='checkbox'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+}
+
+label:has(:checked) strong {
+  color: var(--quiet);
+  text-decoration: line-through;
+}
+
+small {
+  display: block;
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

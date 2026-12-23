@@ -1,0 +1,21 @@
+{
+  "name": "my-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "doctor": "dawnwing doctor",
+    "check": "tsc && dawnwing doctor && vitest run"
+  },
+  "dependencies": {
+    "dawnwing": "0.1.0-alpha.1"
+  },
+  "devDependencies": {
+    "typescript": "^6",
+    "vite": "^8",
+    "vitest": "^5.1.2"
+  }
+}

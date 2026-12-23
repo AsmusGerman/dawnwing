@@ -1,0 +1,7 @@
+[
+  { "id": 1, "title": "A Wizard of Earthsea", "author": "Ursula K. Le Guin", "year": 1968 },
+  { "id": 2, "title": "Ficciones", "author": "Jorge Luis Borges", "year": 1944 },
+  { "id": 3, "title": "Kindred", "author": "Octavia E. Butler", "year": 1979 },
+  { "id": 4, "title": "Momo", "author": "Michael Ende", "year": 1973 },
+  { "id": 5, "title": "The Left Hand of Darkness", "author": "Ursula K. Le Guin", "year": 1969 }
+]

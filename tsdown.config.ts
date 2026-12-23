@@ -23,4 +23,12 @@ export default defineConfig([
     dts: true,
     clean: false,
   },
+  {
+    // `npm create dawnwing`, a package of its own.
+    entry: { index: 'create/src/index.ts' },
+    outDir: 'create/dist',
+    platform: 'node',
+    fixedExtension: false,
+    dts: false,
+  },
 ])
