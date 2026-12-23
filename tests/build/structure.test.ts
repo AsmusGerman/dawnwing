@@ -2,11 +2,13 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { describe, expect, test } from 'vitest'
 
-/** The examples show how to lay out a project, so they have to follow docs/structure.md themselves. */
+/** The examples and the starter show how to lay out a project, so they have to follow docs/structure.md themselves. */
 const examples = resolve(import.meta.dirname, '../../examples')
 
-describe.each(readdirSync(examples))('%s', (name) => {
-  const root = join(examples, name, 'src')
+const projects = [...readdirSync(examples).map((name) => join(examples, name)), resolve(examples, '../create/templates/app')]
+
+describe.each(projects)('%s', (project) => {
+  const root = join(project, 'src')
   const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
     .map((file) => file.replaceAll('\\', '/'))
     .filter((file) => /\.(tsx?|css)$/.test(file))
@@ -44,7 +46,9 @@ describe.each(readdirSync(examples))('%s', (name) => {
   })
 
   test('every style file is next to the component that uses it', () => {
-    for (const css of files.filter((file) => file.endsWith('.css'))) {
+    // Except for what the whole page needs, which main.tsx imports.
+    const ofComponents = files.filter((file) => file.endsWith('.css') && !importsOf.get('main.tsx')!.includes(file))
+    for (const css of ofComponents) {
       expect(importsOf.get(css.replace('.css', '.tsx')), css).toContain(css)
     }
   })

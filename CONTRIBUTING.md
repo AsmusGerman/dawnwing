@@ -18,6 +18,7 @@ Other commands:
 | `bun run example shop` | Opens an example from `examples/`, with the library built from here |
 | `bun run bench` | Measures speed. Add `--base <folder>` to compare with another copy of Dawnwing |
 | `bun run trial` | Makes `dawnwing-trial.zip`, for people who try Dawnwing before it is published |
+| `bun run check:create` | Makes, checks and builds a new project of each kind, with the library built from here |
 | `bun run check:package` | Installs the packed library in an empty project, and checks its size |
 
 CI runs all of these. A pull request fails if it makes the library more than 20% slower than `main`,
@@ -30,6 +31,16 @@ measured side by side on the same machine.
 - **Every bug fix comes with a test** that fails without it.
 - **Keep the core small.** See the rule in [docs/design.md](docs/design.md).
 - **Error messages** start with `[dawnwing]`, say what happened, and say how to fix it.
+
+## Change what new projects start with
+
+`npm create dawnwing` runs the package in `create/`, and copies one of the folders in `create/templates/`.
+They are examples too: people learn from them, so keep them small. To try one with the library from here:
+
+```bash
+bun run build && bun pm pack --filename /tmp/dawnwing.tgz
+node create/dist/index.js /tmp/my-app --app --library file:/tmp/dawnwing.tgz
+```
 
 ## Add a check to the doctor
 

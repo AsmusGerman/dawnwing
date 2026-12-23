@@ -1,8 +1,11 @@
 # Releasing
 
+There are two packages: `dawnwing`, and `create-dawnwing` in `create/`, which is what `npm create dawnwing`
+runs. They always have the same version, because a new project gets the library of that version.
+
 ## Every release
 
-1. In a pull request, change `version` in `package.json` and add the changes to `CHANGELOG.md`.
+1. In a pull request, change `version` in `package.json` and `create/package.json`, and add the changes to `CHANGELOG.md`.
 2. Merge it, then tag that commit with the same version:
 
    ```bash
@@ -18,8 +21,8 @@ A published version cannot be changed. If something is wrong, publish the next o
 
 ## The first release
 
-npm only lets a workflow publish a package that already exists, so the first version is published
-by hand. You need an npm account with two-factor authentication.
+npm only lets a workflow publish a package that already exists, so the first version of both is
+published by hand. You need an npm account with two-factor authentication.
 
 1. Rename the repository to `dawnwing`. npm compares its address with the one in `package.json`.
 2. Publish from an up-to-date `main`:
@@ -28,10 +31,12 @@ by hand. You need an npm account with two-factor authentication.
    bun install
    npm login
    npm publish --tag alpha
+   (cd create && npm publish --tag alpha)
    ```
 
-   This builds the package and tries it in an empty project first.
-3. On npmjs.com, open the settings of the package and add a **trusted publisher**: GitHub Actions,
+   This builds each package and tries it in an empty project first. The order matters: a new project
+   needs the library to be there.
+3. On npmjs.com, open the settings of each package and add a **trusted publisher**: GitHub Actions,
    user `AsmusGerman`, repository `dawnwing`, workflow `release.yml`. Do this shortly before the
    second release: npm removes the setting if nothing is published with it within two days.
 4. In the same settings, disallow tokens. From then on, only the workflow can publish.

@@ -24,6 +24,6 @@ We only replace the compiler if the benchmark shows that it is worth it.
 - Forms: checks that ask the server while someone types, and lists of repeated fields
 - Asking before someone leaves a page with unsaved changes
 - A doctor that follows a source into other components and contexts
-- `npm create dawnwing`, and a playground in the browser
+- A playground in the browser
 - Server rendering
 - The browser's own signals, once they exist. Only `src/signals/` would change.

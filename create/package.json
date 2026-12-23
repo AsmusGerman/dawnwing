@@ -1,0 +1,31 @@
+{
+  "name": "create-dawnwing",
+  "version": "0.1.0-alpha.1",
+  "description": "Starts a new project with Dawnwing, a small UI library built on signals.",
+  "homepage": "https://github.com/AsmusGerman/dawnwing#readme",
+  "bugs": "https://github.com/AsmusGerman/dawnwing/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AsmusGerman/dawnwing.git",
+    "directory": "create"
+  },
+  "license": "MIT",
+  "author": "Germán Asmus",
+  "type": "module",
+  "bin": {
+    "create-dawnwing": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "prepublishOnly": "../scripts/check-create.sh"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

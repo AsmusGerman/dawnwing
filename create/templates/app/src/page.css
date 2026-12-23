@@ -1,0 +1,21 @@
+/* For the whole page: fonts, colors and resets. Styles of a component go next to it. */
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#1d2433, #e8ecf4);
+  --quiet: light-dark(#5b6478, #a3adc0);
+  --paper: light-dark(#ffffff, #151a26);
+  --line: light-dark(#dde2ec, #2c3446);
+  --accent: light-dark(#4338ca, #a5b4fc);
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

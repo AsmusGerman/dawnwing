@@ -20,14 +20,17 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
-      - name: Check that the tag is the version in package.json
-        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+      - name: Check that the tag is the version of both packages
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+          test "$GITHUB_REF_NAME" = "v$(node -p 'require("./create/package.json").version')"
 
       - run: bun install --frozen-lockfile
       - run: bunx playwright install --with-deps chromium
       - run: bun run check
 
       # Builds the package and tries it first: see "prepublishOnly" in package.json.
-      - run: npm publish --tag "$TAG"
+      # The library goes first, because a new project needs it.
+      - run: npm publish --tag "$TAG" && cd create && npm publish --tag "$TAG"
         env:
           TAG: ${{ contains(github.ref_name, '-') && 'alpha' || 'latest' }}

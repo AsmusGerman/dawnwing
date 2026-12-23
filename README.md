@@ -212,7 +212,16 @@ two cores of an Intel Xeon at 2.1 GHz. The first two tables are the median of th
 `bun bench/compare-dom.mjs`, `bash bench/compare-signals.sh` and `bun run bench --base <folder>`, where the
 folder has another version to compare with.
 
-## Setup
+## Start a project
+
+```bash
+npm create dawnwing@alpha
+```
+
+It asks whether you want an app, or a widget for a page that you already have. Both start with TypeScript,
+the doctor, and [a layout that can grow](docs/structure.md).
+
+## Add it to a project
 
 ```bash
 npm install dawnwing@alpha

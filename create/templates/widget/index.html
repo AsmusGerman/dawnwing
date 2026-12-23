@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A page to try the widget</title>
+    <style>
+      body {
+        max-width: 36rem;
+        margin: 3rem auto;
+        padding: 0 1rem;
+        font: 1rem/1.5 system-ui, sans-serif;
+      }
+    </style>
+    <script type="module" src="/src/main.tsx"></script>
+  </head>
+  <body>
+    <h1>A page to try the widget</h1>
+    <p>This page stands for yours. It can come from any server.</p>
+
+    <quantity-picker value="2" max="10">Apples</quantity-picker>
+    <p id="answer">Change the number, and the page hears about it.</p>
+
+    <script>
+      document.querySelector('quantity-picker').addEventListener('quantity-change', (event) => {
+        document.querySelector('#answer').textContent = 'The page heard: ' + event.detail
+      })
+    </script>
+  </body>
+</html>
