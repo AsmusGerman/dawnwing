@@ -61,7 +61,8 @@ You did not write any of that.
 | `resource` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
 | `boundary` | `content`, `failed` | A part that may break |
 
-The [router](docs/router.md) is a source too: its states are your pages.
+The [router](docs/router.md) and [forms](docs/forms.md) are sources too: their states are your pages, and
+whether a form was sent.
 
 They are all built on one function, `view`, and so are the ones you write yourself.
 The [guide to sources](docs/sources.md) shows how.
@@ -177,7 +178,7 @@ And in `tsconfig.json`, under `compilerOptions`:
 
 ## What comes next
 
-Feedback on the alpha comes first. After that: forms, and our own compiler. See the
+Feedback on the alpha comes first, because it decides the order of the rest. See the
 [roadmap](docs/roadmap.md).
 
 ## Learn more
@@ -185,9 +186,10 @@ Feedback on the alpha comes first. After that: forms, and our own compiler. See 
 - [Guide](docs/guide.md): signals, components, cleanup and context
 - [Guide to sources](docs/sources.md)
 - [Router](docs/router.md)
+- [Forms](docs/forms.md)
 - [Doctor](docs/doctor.md)
 - [Use Dawnwing in any page](docs/elements.md)
-- [The shop example](examples/shop): pages, search, a cart and a checkout
+- [The shop example](examples/shop): pages, search, a cart and a checkout form
 - [Design](docs/design.md): the ideas behind Dawnwing, and why it is the way it is
 - [Contributing](CONTRIBUTING.md)
 

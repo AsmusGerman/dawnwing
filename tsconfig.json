@@ -22,8 +22,9 @@
     "paths": {
       "dawnwing": ["./src/index.ts"],
       "dawnwing/router": ["./src/router/index.ts"],
+      "dawnwing/form": ["./src/form/index.ts"],
       "dawnwing/jsx-runtime": ["./src/jsx-runtime.ts"]
     }
   },
-  "include": ["src", "tests", "examples/*/src", "bench", "*.config.ts"]
+  "include": ["src", "tests", "examples/*/src", "trial/src", "bench", "*.config.ts"]
 }

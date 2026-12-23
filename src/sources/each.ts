@@ -1,4 +1,5 @@
 import { view, type Key, type View } from '../render/view'
+import { computed } from '../signals/signals'
 import { shownIf } from './presence'
 
 export interface Each<T> {
@@ -19,8 +20,10 @@ export interface Each<T> {
  * ```
  */
 export function each<T>(read: () => readonly T[], key: (item: T, index: number) => Key): Each<T> {
+  // Read once for both views. The object is new each time, because an array can change inside.
+  const list = computed(() => ({ items: read() }))
   return {
-    items: view(read, key),
-    empty: view(() => shownIf(read().length === 0)),
+    items: view(() => list.get().items, key),
+    empty: view(() => shownIf(list.get().items.length === 0)),
   }
 }

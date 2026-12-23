@@ -44,6 +44,12 @@ applies pending updates immediately, for tests and for measuring layout.
 **The signal engine is replaceable.** `src/signals/` is the only folder that knows about
 `alien-signals`. If signals become part of JavaScript, only that folder changes.
 
+**Copies of Dawnwing get along.** Widgets that were built apart each bring their own copy, and may be
+on the same page. A signal of one works in the other: in effects, computeds, props and content. The
+copies share only who is reading now, so they may have different versions. Everything else stays
+apart: context does not cross over, a component is used through `mount` or `defineElement`, and
+`flush` only applies the updates of its own copy.
+
 **Components are functions, not registered tag names.** They are typed, tree-shakeable and
 cannot collide with HTML elements. A wrapper turns one into a custom element when a plain HTML
 page needs it.
@@ -71,6 +77,10 @@ a default. The component itself can then trust its types.
 **The router is a source.** Each page is a view, so guards are conditions, layouts are components, and
 there is nothing new to learn. It only takes over links to its own pages, because Dawnwing often
 lives inside a site that a server makes.
+
+**Forms use the browser's rules.** `required` and `type="email"` already work, are translated and are
+known by screen readers. We only decide when and where a message is shown. A schema library can be used
+inside `validate`.
 
 **No event delegation.** We measured it and any gain was within the noise. Without it,
 `event.currentTarget` is always the element you expect.

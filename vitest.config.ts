@@ -1,5 +1,6 @@
 import { playwright } from '@vitest/browser-playwright'
 import { fileURLToPath } from 'node:url'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { dawnwing } from './src/compiler/vite.ts'
 
@@ -10,13 +11,26 @@ const browser = (process.env.BROWSER_NAME ?? 'chromium') as BrowserName
 
 const source = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
+/** `import … from '../src?copy'` gives a second copy of everything, as in another bundle. */
+const secondCopy: Plugin = {
+  name: 'second-copy',
+  enforce: 'pre',
+  async resolveId(id, importer, options) {
+    const isCopy = id.endsWith('?copy') || (importer?.endsWith('?copy') && id.startsWith('.'))
+    if (!isCopy) return null
+    const file = await this.resolve(id.replace('?copy', ''), importer?.replace('?copy', ''), { ...options, skipSelf: true })
+    return file && `${file.id}?copy`
+  },
+}
+
 export default defineConfig({
-  plugins: [dawnwing()],
+  plugins: [secondCopy, dawnwing()],
   resolve: {
     // Compiled JSX imports the package by name; here that is this repository.
     alias: [
       { find: 'dawnwing/runtime', replacement: source('./src/render/runtime.ts') },
       { find: 'dawnwing/router', replacement: source('./src/router/index.ts') },
+      { find: 'dawnwing/form', replacement: source('./src/form/index.ts') },
       { find: 'dawnwing', replacement: source('./src/index.ts') },
     ],
   },

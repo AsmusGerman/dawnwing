@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, onTestFinished, test } from 'vitest'
 import { computed, flush, isSignal, signal, untracked, type ReadonlySignal, type Signal } from '../../src'
-import { Reaction } from '../../src/signals/signals'
+import { Reaction, type State } from '../../src/signals/signals'
 import { captureReportedErrors } from '../helpers'
 
 /** Stage 1 has no public effect yet, so the tests watch signals with a bare reaction. */
@@ -199,6 +199,84 @@ test('random graphs always agree with a plain recalculation', () => {
       if (random(3) === 0) nodes[random(nodes.length)]!.get()
       flush()
       expect(shown).toEqual(plain.map((value) => value()))
+    }
+  }
+})
+
+describe('a computed that is only read from outside', () => {
+  /** How many computeds a signal would have to notify. */
+  function watchersOf(source: object): number {
+    let count = 0
+    for (let edge = (source as State<unknown>).subs; edge; edge = edge.nextSub) count++
+    return count
+  }
+
+  test('is not kept alive by the signals it read', () => {
+    const count = signal(1)
+    const double = computed(() => count.get() * 2)
+    const text = computed(() => `${double.get()}`)
+    expect([text.get(), watchersOf(count), watchersOf(double)]).toEqual(['2', 0, 0])
+  })
+
+  test('still calculates only when something it read has changed', () => {
+    const count = signal(1)
+    const other = signal(1)
+    let runs = 0
+    const list = computed(() => [count.get()])
+    const size = computed(() => (runs++, list.get().length))
+    size.get()
+    other.set(2)
+    size.get()
+    expect(runs).toBe(1)
+    count.set(2)
+    expect([size.get(), runs]).toEqual([1, 2])
+  })
+
+  test('starts to follow its signals once something watches it, without calculating again', () => {
+    const count = signal(1)
+    let runs = 0
+    const double = computed(() => (runs++, count.get() * 2))
+    const plusOne = computed(() => double.get() + 1)
+    plusOne.get()
+    const seen: number[] = []
+    const stop = watch(() => seen.push(plusOne.get()))
+    expect(runs).toBe(1)
+    count.set(5)
+    flush()
+    stop()
+    expect([seen, watchersOf(count)]).toEqual([[3, 11], 0])
+    count.set(6)
+    expect(plusOne.get()).toBe(13)
+  })
+})
+
+test('random graphs that nothing watches always agree too', () => {
+  let seed = 7
+  const random = (max: number) => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % max
+
+  for (let round = 0; round < 60; round++) {
+    const inputs = Array.from({ length: 4 }, () => signal(random(10)))
+    const nodes: ReadonlySignal<number>[] = [...inputs]
+    const plain: (() => number)[] = inputs.map((input) => () => input.get())
+    for (let i = 0; i < 12; i++) {
+      const picks = [random(nodes.length), random(nodes.length), random(nodes.length)]
+      const [a, b, c] = picks.map((pick) => nodes[pick]!)
+      const [pa, pb, pc] = picks.map((pick) => plain[pick]!)
+      nodes.push(computed(() => (a!.get() % 2 ? b!.get() : c!.get()) + 1))
+      plain.push(() => (pa!() % 2 ? pb!() : pc!()) + 1)
+    }
+    let stop: (() => void) | undefined
+    for (let step = 0; step < 40; step++) {
+      inputs[random(4)]!.set(random(10))
+      const pick = random(nodes.length)
+      expect(nodes[pick]!.get()).toBe(plain[pick]!())
+      // Now and then something watches for a while, and leaves.
+      if (random(4) === 0) {
+        stop?.()
+        const watched = nodes[random(nodes.length)]!
+        stop = random(2) ? watch(() => watched.get()) : undefined
+      }
+      if (random(2)) flush()
     }
   }
 })

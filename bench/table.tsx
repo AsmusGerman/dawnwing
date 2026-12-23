@@ -1,6 +1,6 @@
-import { component, flush, mount, signal, view, type ReadonlySignal } from 'dawnwing'
+import { component, flush, mount, signal, view, when, type ReadonlySignal } from 'dawnwing'
 
-/** The page that the benchmark drives: a table of rows, once as plain tags and once as components. */
+/** The page that the benchmark drives: a table of rows, as plain tags, as components, and with a `when` in each row. */
 
 interface Row {
   id: number
@@ -9,7 +9,8 @@ interface Row {
 
 const rows = signal<Row[]>([])
 const selected = signal(0)
-const useComponents = location.hash === '#components'
+const isEditing = signal(false)
+const variant = location.hash.slice(1)
 
 const TableRow = component<{ row: Row; isSelected: boolean }>(({ row, isSelected }) => (
   <tr class={isSelected.get() ? 'selected' : null}>
@@ -29,15 +30,30 @@ const plainRow = (row: ReadonlySignal<Row>) => (
   </tr>
 )
 
+const rowWithStates = (row: ReadonlySignal<Row>) => {
+  const editing = when(() => isEditing.get())
+  return (
+    <tr>
+      <td>{row.get().id}</td>
+      <td>
+        <editing.yes><b>Edit</b></editing.yes>
+        <editing.no><i>Read</i></editing.no>
+      </td>
+    </tr>
+  )
+}
+
 const Table = component(() => {
   const Rows = view(() => rows.get(), (row) => row.id)
   return (
     <table>
       <tbody>
         <Rows>
-          {useComponents
+          {variant === 'components'
             ? (row) => <TableRow row={row} isSelected={selected.get() === row.get().id} />
-            : plainRow}
+            : variant === 'states'
+              ? rowWithStates
+              : plainRow}
         </Rows>
       </tbody>
     </table>
@@ -78,6 +94,15 @@ const steps: Record<string, { run(): void; undo?(): void; times: number }> = {
     undo: () => update((all) => [...all, ...create(1)]),
     times: 30,
   },
+  ...(variant === 'states' && {
+    'show and hide 1,000': {
+      run: () => {
+        isEditing.set(!isEditing.get())
+        flush()
+      },
+      times: 9,
+    },
+  }),
   'clear 1,000': { run: () => update(() => []), undo: () => update(() => create(1000)), times: 9 },
 }
 

@@ -8,7 +8,7 @@ export const forgottenState: Check = {
   *run(source, tools) {
     const calls: CallPath[] = []
     source.calls((call) => {
-      if (source.isCallTo(call, 'resource', 'boundary', 'match', 'router')) calls.push(call)
+      if (source.isCallTo(call, 'resource', 'boundary', 'match', 'router', 'form')) calls.push(call)
     })
     for (const call of calls) {
       const used = usedStates(call)
@@ -17,6 +17,7 @@ export const forgottenState: Check = {
       if (source.isCallTo(call, 'resource')) yield* checkResource(call, used)
       else if (source.isCallTo(call, 'boundary')) yield* checkBoundary(call, used)
       else if (source.isCallTo(call, 'match')) yield* checkMatch(call, used)
+      else if (source.isCallTo(call, 'form')) yield* checkForm(call, used)
       else yield* checkRouter(source, call, used, tools)
     }
   },
@@ -79,6 +80,15 @@ function* checkBoundary(call: CallPath, { name, states }: Used): Iterable<Findin
     node: call.node,
     message: `If something in "${name}" fails, it disappears without a word.`,
     help: `Place <${name === 'this source' ? 'failed' : `${name}.failed`}> to tell people what happened.`,
+  }
+}
+
+function* checkForm(call: CallPath, { name, states }: Used): Iterable<Finding> {
+  if (states.has('failed')) return
+  yield {
+    node: call.node,
+    message: `Sending "${name}" can fail, but nobody would know.`,
+    help: `Place <${name === 'this source' ? 'failed' : `${name}.failed`}> near the button that sends it.`,
   }
 }
 

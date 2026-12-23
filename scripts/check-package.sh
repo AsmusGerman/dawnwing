@@ -4,8 +4,9 @@
 set -euo pipefail
 
 # Limits for everything Dawnwing has, compressed. Raise them only on purpose.
-max_core_bytes=8500
-max_bytes_with_router=10000
+max_core_bytes=8750
+max_bytes_with_router=10500
+max_bytes_with_forms=10500
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 project="$(mktemp -d)"
@@ -44,6 +45,7 @@ export default defineConfig({ plugins: [dawnwing()] })
 TS
 cat > main.tsx <<'TSX'
 import { component, css, defineElement, each, mount, signal } from 'dawnwing'
+import { form } from 'dawnwing/form'
 import { defineRoutes, router } from 'dawnwing/router'
 
 const styles = css`
@@ -60,6 +62,18 @@ const Pages = component(() => {
   return <p><pages.home>Home</pages.home><pages.letter>{(params) => <a href={routes.home()}>{params.get().name}</a>}</pages.letter></p>
 })
 mount(Pages, document.body)
+const Contact = component(() => {
+  const contact = form({ email: '' }, async ({ email }) => email.length)
+  const { email } = contact.fields
+  return (
+    <form ref={contact.bind}>
+      <input required ref={email.bind} />
+      <email.invalid>{(reason) => reason.get()}</email.invalid>
+      <contact.failed>Not sent</contact.failed>
+    </form>
+  )
+})
+mount(Contact, document.body)
 
 defineElement('hello-dawnwing', Hello, { props: { name: String } })
 mount(() => <button onClick={() => count.set(count.get() + 1)}>{count.get()}</button>, document.body)
@@ -71,6 +85,23 @@ bun add ./dawnwing.tgz > /dev/null
 bun add -d vite@8 typescript@6 > /dev/null
 bunx tsc
 bunx vite build --logLevel warn
+
+# While developing, every file has to get the same copy of the library. Vite may bundle some of it
+# beforehand, and then what our compiler adds comes from another copy.
+cat > one-copy.mjs <<'JS'
+import { createServer } from 'vite'
+
+const server = await createServer({ logLevel: 'error', server: { port: 0 } })
+await server.listen()
+const { code } = await server.transformRequest('/main.tsx')
+await server.close()
+const files = [...code.matchAll(/from "([^"]*dawnwing[^"]*)"/g)].map(([, file]) => file)
+if (files.length < 3 || files.some((file) => file.includes('/.vite/deps/'))) {
+  console.error('Vite serves more than one copy of the library:', files)
+  process.exit(1)
+}
+JS
+node one-copy.mjs
 
 # The command has to run in Node, and to tell a healthy project from a sick one.
 node node_modules/.bin/dawnwing doctor
@@ -96,5 +127,6 @@ check_size() {
 core="export * from 'dawnwing'; export * as runtime from 'dawnwing/runtime'"
 check_size "The whole library" "$max_core_bytes" "$core"
 check_size "With the router" "$max_bytes_with_router" "$core; export * as router from 'dawnwing/router'"
+check_size "With forms" "$max_bytes_with_forms" "$core; export * as form from 'dawnwing/form'"
 
 echo "The package works in an empty project."

@@ -29,6 +29,10 @@
       "types": "./dist/router.d.ts",
       "default": "./dist/router.js"
     },
+    "./form": {
+      "types": "./dist/form.d.ts",
+      "default": "./dist/form.js"
+    },
     "./jsx-runtime": {
       "types": "./dist/jsx-runtime.d.ts",
       "default": "./dist/jsx-runtime.js"
@@ -65,6 +69,7 @@
     "test:watch": "vitest",
     "check": "bun run typecheck && bun run doctor && bun run test",
     "check:package": "scripts/check-package.sh",
+    "trial": "scripts/make-trial.sh",
     "example": "bun run build && cd examples/shop && bun run dev",
     "bench": "bun bench/compare.ts",
     "prepublishOnly": "bun run check:package"

@@ -10,6 +10,8 @@ layout needs it, as often as you like.
 | `match(read, ...cases)` | one per case | One of several |
 | `resource(input, load)` | `loading`, `refreshing`, `data`, `error` | Data that arrives later |
 | `boundary()` | `content`, `failed` | A part of the page that may break |
+| [`form(initial, send)`](forms.md) | `open`, `sending`, `sent`, `failed` | What people fill in |
+| [`router(routes)`](router.md) | one per page | The pages of an app |
 
 They combine, because each one is just functions and views:
 
@@ -29,7 +31,8 @@ const found = each(
 </products.data>
 ```
 
-Typing in the filter does not load again: only the first function of `resource` decides that.
+Typing in the filter does not load again: only the first function of `resource` decides that, and only
+when what it returns is different. To load again with the same input, call `refetch()`.
 
 ## When a part of the page breaks
 

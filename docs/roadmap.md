@@ -4,12 +4,8 @@ This is a plan, not a promise. What people say about the alpha can change the or
 
 ## Now: the alpha
 
-Two or three real components, on real sites, by people who did not write the library.
-
-## Next: forms
-
-Values, errors, and sending, sent or failed: a form has states, so it can be a source. It would be a
-separate import, so that the core stays small.
+Two or three real components, on real sites, by people who did not write the library. `bun run trial`
+makes a kit for them. What gets in their way is what we do next.
 
 ## Later: our own compiler
 
@@ -25,6 +21,7 @@ We only replace the compiler if the benchmark shows that it is worth it.
 
 ## Also wanted
 
+- Forms: checks that ask the server while someone types, and lists of repeated fields
 - Asking before someone leaves a page with unsaved changes
 - A doctor that follows a source into other components and contexts
 - `npm create dawnwing`, and a playground in the browser

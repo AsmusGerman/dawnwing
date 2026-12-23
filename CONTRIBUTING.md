@@ -17,6 +17,7 @@ Other commands:
 |---|---|
 | `bun run example` | Opens the shop in `examples/shop`, with the library built from here |
 | `bun run bench` | Measures speed. Add `--base <folder>` to compare with another copy of Dawnwing |
+| `bun run trial` | Makes `dawnwing-trial.zip`, for people who try Dawnwing before it is published |
 | `bun run check:package` | Installs the packed library in an empty project, and checks its size |
 
 CI runs all of these. A pull request fails if it makes the library more than 20% slower than `main`,
