@@ -13,7 +13,8 @@ class ComponentScope extends Scope {
   /** Waits until the content is in the page. Children finish first, so they are called first. */
   ready(): void {
     this.isReady = true
-    for (const callback of this.onMount ?? []) this.callWhenMounted(callback)
+    if (!this.onMount) return
+    for (const callback of this.onMount) this.callWhenMounted(callback)
     this.onMount = undefined
   }
 

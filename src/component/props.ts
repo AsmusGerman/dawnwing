@@ -50,13 +50,15 @@ class Prop extends Readable<unknown> {
 
 interface PropsTarget {
   input: Input
-  props: Map<PropertyKey, unknown>
+  props?: Map<PropertyKey, unknown>
 }
 
 /** Props are made on first use, so a component can also read an optional one that was not passed. */
 const handler: ProxyHandler<PropsTarget> = {
-  get({ input, props }, name) {
+  get(target, name) {
     if (typeof name === 'symbol') return undefined
+    const { input } = target
+    const props = target.props ??= new Map()
     if (!props.has(name)) props.set(name, createProp(input, name))
     return props.get(name)
   },
@@ -87,6 +89,6 @@ export function forwardProps<P extends object>(props: P): Forwarded<P> {
 }
 
 export function createProps<P>(input: PropsInput<P>): Props<P> {
-  const target: PropsTarget = { input: input as Input, props: new Map() }
+  const target: PropsTarget = { input: input as Input }
   return new Proxy(target, handler as ProxyHandler<object>) as Props<P>
 }
