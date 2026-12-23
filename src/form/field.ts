@@ -19,6 +19,7 @@ export class FormField<T> extends State<T> implements Field<T> {
   /** The elements that show this field: several for a group of radio buttons. */
   private readonly controls = new Set<Control>()
   private readonly isDone = signal(false)
+  private resets = 0
   /** What the browser says, from `required`, `type="email"` and so on, in the person's language. */
   private readonly browserMessage = signal('')
   private readonly rejection = signal<{ value: T; message: string } | undefined>(undefined)
@@ -29,6 +30,7 @@ export class FormField<T> extends State<T> implements Field<T> {
     /** What the form itself says about this field. */
     private readonly formMessage: () => string | false | undefined,
     private readonly wasTried: ReadonlySignal<boolean>,
+    private readonly afterPress: (callback: () => void) => void,
   ) {
     super(initial)
   }
@@ -66,7 +68,11 @@ export class FormField<T> extends State<T> implements Field<T> {
     }
     const onChange = () => {
       onInput()
-      this.isDone.set(true)
+      const { resets } = this
+      this.afterPress(() => {
+        // The click may have been on the reset button.
+        if (resets === this.resets) this.isDone.set(true)
+      })
     }
     control.addEventListener('input', onInput)
     control.addEventListener('change', onChange)
@@ -104,6 +110,7 @@ export class FormField<T> extends State<T> implements Field<T> {
   }
 
   reset(): void {
+    this.resets++
     this.set(this.initial)
     this.isDone.set(false)
     this.rejection.set(undefined)

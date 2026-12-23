@@ -3,6 +3,7 @@ import { view, type View } from '../render/view'
 import { computed, signal, untracked } from '../signals/signals'
 import { shownIf } from '../sources/presence'
 import { FormField, type Field } from './field'
+import { createPressWatcher } from './press'
 
 /** What is wrong, by the name of the field. Fields that are fine can be left out. */
 export type Messages<Values> = { [Name in keyof Values]?: string | false | undefined }
@@ -84,7 +85,10 @@ export function form<Values extends object, Result>(
   let sending = new AbortController()
 
   const names = Object.keys(initial) as (keyof Values & string)[]
-  const all = names.map((name) => new FormField(name, initial[name], () => messages.get()[name], wasTried))
+  const afterPress = createPressWatcher()
+  const all = names.map(
+    (name) => new FormField(name, initial[name], () => messages.get()[name], wasTried, afterPress),
+  )
   const fields = Object.fromEntries(names.map((name, index) => [name, all[index]]))
 
   function values(): Values {

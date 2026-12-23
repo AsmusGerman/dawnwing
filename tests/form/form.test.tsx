@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { component, each, effect, flush, signal } from '../../src'
 import { form, InvalidFields, type Field } from '../../src/form'
 import { render } from '../helpers'
@@ -133,6 +134,25 @@ describe('checking', () => {
     fill(find<HTMLTextAreaElement>('textarea'), 'Hello')
     send()
     expect(document.activeElement).toBe(email)
+  })
+
+  test('a message does not move the button away from under the mouse', async () => {
+    const { email, find } = openContact()
+    find('form').style.display = 'grid'
+    await userEvent.type(email, 'ana')
+    await userEvent.click(find('button'))
+    await vi.waitFor(() => expect(document.activeElement).toBe(email))
+    expect(find('b').textContent).toBe(email.validationMessage)
+  })
+
+  test('a message that waited for the click does not come back after a reset', async () => {
+    const { email, find, host } = openContact()
+    find<HTMLButtonElement>('button').type = 'reset'
+    await userEvent.type(email, 'ana')
+    await userEvent.click(find('button'))
+    await vi.waitFor(() => expect(email.value).toBe(''))
+    await settle()
+    expect(host.querySelector('b')).toBeNull()
   })
 
   test('the server can reject a value, until it is another one', async () => {
