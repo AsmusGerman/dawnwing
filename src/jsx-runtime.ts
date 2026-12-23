@@ -58,9 +58,8 @@ export namespace JSX {
   }
   type HTMLElements = { [Tag in keyof HTMLElementTagNameMap]: ElementProps<HTMLElementTagNameMap[Tag]> }
   type SVGElements = {
-    [Tag in Exclude<keyof SVGElementTagNameMap, keyof HTMLElementTagNameMap>]: Listeners<SVGElementTagNameMap[Tag]> & {
-      [attribute: string]: unknown
-    }
+    [Tag in Exclude<keyof SVGElementTagNameMap, keyof HTMLElementTagNameMap>]: Listeners<SVGElementTagNameMap[Tag]> &
+      Pick<SpecialAttributes<SVGElementTagNameMap[Tag]>, 'ref'> & { [attribute: string]: unknown }
   }
   export interface IntrinsicElements extends HTMLElements, SVGElements {
     /** Custom elements. */

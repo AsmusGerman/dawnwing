@@ -1,0 +1,18 @@
+{
+  "name": "dawnwing-example-arcade",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "dawnwing": "workspace:*",
+    "phaser": "^4.3.0",
+    "pixi.js": "^8.24.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0"
+  }
+}

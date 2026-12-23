@@ -34,6 +34,10 @@ export default defineConfig({
       { find: 'dawnwing', replacement: source('./src/index.ts') },
     ],
   },
+  optimizeDeps: {
+    // The games of the arcade load their libraries late. Found late, they would reload a running test.
+    entries: ['tests/**/*.test.{ts,tsx}', 'examples/arcade/src/*/*Game.tsx'],
+  },
   test: {
     projects: [
       {

@@ -2,6 +2,10 @@
 
 Until 1.0, any version can change the API. Changes that can break your code are marked **Breaking**.
 
+## Next
+
+- `ref` on an SVG element knows the type of the element
+
 ## 0.1.0-alpha.1
 
 The first version. It is a new library, not an update of xzo: nothing from xzo's API carries over.
