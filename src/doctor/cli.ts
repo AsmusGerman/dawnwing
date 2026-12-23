@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { dependencies } from './dependencies.ts'
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -9,6 +10,7 @@ const HELP = `Usage: dawnwing doctor [files or folders] [options]
 
 Finds mistakes in code that uses Dawnwing. Looks in the current folder if you name none.
 
+  --deps   List potential direct reads in computed and effect callbacks
   --fix    Repair what has one right answer
   --json   Print the problems as JSON, for other tools
   --help   Show this
@@ -32,7 +34,7 @@ function main(args: string[]): number {
   const { values: options, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { fix: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean' } },
+    options: { deps: { type: 'boolean' }, fix: { type: 'boolean' }, json: { type: 'boolean' }, help: { type: 'boolean' } },
   })
   const [command, ...paths] = positionals
   if (options.help || command !== 'doctor') {
@@ -41,6 +43,7 @@ function main(args: string[]): number {
   }
 
   const files = (paths.length > 0 ? paths : ['.']).flatMap(filesIn)
+  const reads: ReturnType<typeof dependencies> = []
   const problems: Problem[] = []
   const styles = stylesFor(Boolean(process.stdout.isTTY) && !process.env.NO_COLOR)
   let fixed = 0
@@ -58,14 +61,18 @@ function main(args: string[]): number {
         found = examine(path, code)
       }
     }
+    if (options.deps) reads.push(...dependencies(path, code))
     problems.push(...found)
     if (!options.json) for (const problem of found) console.log(`${describe(problem, code, styles)}\n`)
   }
 
   if (options.json) {
     const list = problems.map(({ fix, ...problem }) => ({ ...problem, canFix: fix !== undefined }))
-    console.log(JSON.stringify({ files: files.length, fixed, problems: list }, null, 2))
+    console.log(JSON.stringify({ files: files.length, fixed, problems: list, ...(options.deps && { dependencies: reads }) }, null, 2))
   } else {
+    for (const { path, line, kind, owner, sources } of reads) {
+      console.log(`${path}:${line} ${kind} ${owner} <- ${sources.join(', ')}`)
+    }
     if (fixed > 0) console.log(`Repaired ${fixed}.`)
     console.log(summarize(problems, files.length))
   }
